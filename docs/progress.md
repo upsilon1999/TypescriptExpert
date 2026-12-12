@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `5 / 42` 课已通过评审（`11.9%`） |
+| **总体课程进度** | `6 / 42` 课已通过评审（`14.3%`） |
 | **实战项目进度** | `0 / 6` 个项目已验收（`P1` 已启动进行中） |
-| **当前所处阶段** | `Phase 1 进行中`（已完成 `L05` 并初始化实战项目 `P1`，准备进入 `L06`） |
+| **当前所处阶段** | `Phase 1 进行中`（已完成 `L06` 与 P1 不可变记账核心纯函数服务，准备进入 `L07`） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L06`（Step 1：深度分析 — 函数、对象契约与“不可变数据”思维，并在 `projects/p1-cli-expense-tracker` 实现记账记录增删查与按分类统计纯函数）** |
-| **上次会话交接摘要** | 完成 `L05` 三步走全流程并正式开启 Phase 1 与实战项目 `P1`（独立子 Agent 两轮对抗评审：R1 `REJECTED` 90/100，触发 `B8` 含 `R1-01` FAQ Q4/词汇表 `TS2835` 实测码修正与 `R1-02` JSON 代码块移除注释，及 `R1-03`~`R1-05` 3 项 Minor → 全面整改全部 5 项 → R2 `PASSED` 97/100，视角 A 49/50、视角 B 48/50，0 Blocker，全部单项 ≥ 9），产出 2 个独立 Demo（`L05-D01` 类型即集合/字面量/联合/交叉实验室，`L05-D02` `unknown` 安全门卫 vs `any` 毒药传染实验室）、初始化 `projects/p1-cli-expense-tracker` 工程骨架与领域基础类型（`src/types/expense.ts`、`src/index.ts`），并在 `docs/glossary.md` 追加 12 项新术语（累计 89 项）；全仓 `verify:all` 11 个包（10 Demo + P1）全部通过。 |
+| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L07`（Step 1：深度分析 — 可辨识联合与类型收窄：把非法状态消灭在编译期，并为 `projects/p1-cli-expense-tracker` 引入 `Result<T, E>` 统一结果模型与 CLI 命令分发类型）** |
+| **上次会话交接摘要** | 完成 `L06` 三步走全流程与 P1 核心纯函数服务升级（独立子 Agent 两轮对抗评审：R1 `REJECTED` 89/100，触发 `B3` 含 `R1-01` `ES2023` 未解释、`R1-02` 题 5 零泛型重构与 `noUncheckedIndexedAccess` 入表、`R1-03` 零散术语降维及 `R1-04`~`R1-05` 精度修正 → 全面整改全部 5 项 → R2 `PASSED` 98/100，视角 A 49/50、视角 B 49/50，0 Blocker，全部单项 ≥ 9），产出 2 个独立 Demo（`L06-D01` 对象契约/`readonly`/`exactOptionalPropertyTypes`/`Object.freeze` 实验室，`L06-D02` `filter`/`map`/`reduce`/`find`/`toSorted` 无副作用流水线实验室，共 4 组实测 Break-It Lab）、升级 `projects/p1-cli-expense-tracker`（`src/types/expense.ts` 升级为 `interface` + `readonly`、新增 `src/services/expense-ledger.ts` 6 个无副作用记账增删查与分类统计纯函数并兑现正整数金额校验、更新 `src/index.ts` 与 `README.md`），并在 `docs/glossary.md` 追加 14 项新术语（累计 103 项）；全仓 `verify:all` 13 个包（12 Demo + P1）全部通过。 |
 
 ---
 
@@ -24,7 +24,7 @@
 
 | 编号 | 项目目录 | 对应阶段 | 当前状态 | 最近更新课号 | 验收说明 |
 | :---: | :--- | :---: | :---: | :---: | :--- |
-| **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `IN_PROGRESS` | `L05` | 已完成骨架初始化、领域基础类型与首版 CLI 预览 |
+| **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `IN_PROGRESS` | `L06` | 已完成领域不可变契约与记账增删查、正整数金额校验及按分类统计纯函数服务 |
 | **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `NOT_STARTED` | — | — |
 | **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `NOT_STARTED` | — | — |
 | **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `NOT_STARTED` | — | — |
@@ -44,7 +44,7 @@
 | Phase 0 | `L03` | 像侦探一样查错：VS Code 断点调试与阅读调用栈 | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
 | Phase 0 | `L04` | 数据在内存里长什么样？值类型、引用类型与作用域心智 | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
 | Phase 1 | `L05` | 类型是值的集合：基础类型、字面量类型、联合与交叉 | ✅ | ✅ | ✅ | `97/100 (R2)` | `PASSED` |
-| Phase 1 | `L06` | 函数、对象契约与“不可变数据”思维 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 1 | `L06` | 函数、对象契约与“不可变数据”思维 | ✅ | ✅ | ✅ | `98/100 (R2)` | `PASSED` |
 | Phase 1 | `L07` | 可辨识联合与类型收窄：把非法状态消灭在编译期 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 1 | `L08` | 泛型不是玄学：从“类型参数”到约束与常用工具类型 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 1 | `L09` | 类型体操的底层原理：条件类型、映射类型与 `infer` 实用边界 | ⬜ | ⬜ | ⬜ | — | `TODO` |
@@ -87,6 +87,8 @@
 ## 4. 会话交接日志（Session Handoff Log）
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
+
+- **Session 06（`L06` 交付 · P1 纯函数核心落地）**：完成 `L06` 三件套（`lessons/phase-01-ts-core/L06-functions-contracts-and-immutability/`）、2 个独立 Demo（`L06-D01` `interface`/`readonly`/`exactOptionalPropertyTypes`/`Object.freeze` 实验室，`L06-D02` `filter`/`map`/`reduce`/`find`/`toSorted` 无副作用流水线实验室，共 4 组实测 Break-It Lab）、升级 `projects/p1-cli-expense-tracker`（`src/types/expense.ts` 升级为 `interface` + `readonly`、新增 `src/services/expense-ledger.ts` 6 个无副作用纯函数并兑现正整数金额校验、更新 `src/index.ts` 与 `README.md`），并在 `docs/glossary.md` 追加 14 项新术语至累计 103 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 89/100，触发 `B3` → 修复全部 `R1-01`~`R1-05` → R2 `PASSED` 98/100），全仓 `verify:all` 13 个包（12 Demo + P1）全绿。下次新会话直接启动 `L07`（引入 `Result<T, E>` 可辨识联合与 CLI 命令分发）。
 
 - **Session 05（`L05` 交付 · Phase 1 与 P1 启航）**：完成 `L05` 三件套（`lessons/phase-01-ts-core/L05-types-as-sets-unions-intersections/`）、2 个独立 Demo（`L05-D01` 类型即集合/字面量/联合/交叉实验室，`L05-D02` `unknown` 安全门卫 vs `any` 毒药传染实验室，共 4 组实测 Break-It Lab）、正式初始化实战项目 `projects/p1-cli-expense-tracker`（`package.json`、`tsconfig.json`、`README.md`、`src/types/expense.ts`、`src/index.ts`，约定财务金额整数“分” `amountCents` 与 `RecordMeta & ExpensePayload` 拆分交叉建模，并在 `L06` 补充正整数校验与纯函数增删查/统计），并在 `docs/glossary.md` 追加 12 项新术语至累计 89 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 90/100，触发 `B8` → 修复全部 `R1-01`~`R1-05` → R2 `PASSED` 97/100），全仓 `verify:all` 11 个包（10 Demo + P1）全绿。下次新会话直接启动 `L06`。
 - **Session 04（`L04` 交付 · Phase 0 收官）**：完成 `L04` 三件套（`lessons/phase-00-mindset-and-setup/L04-memory-value-reference-and-scope/`）、2 个独立 Demo（`L04-D01` 值类型/引用类型/`const`/副作用与浅深拷贝实验室、`L04-D02` 词法与块级作用域/变量遮蔽实验室，共 4 组实测 Break-It Lab），在 `docs/glossary.md` 追加 18 项新术语至累计 77 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 89/100，0 Blocker，因 `A5=7<8` 打回 → 整改全部 `R1-01`~`R1-04` 及 FAQ Q4 补强 → R2 `PASSED` 96/100），全仓 `verify:all` 8 个 Demo 全部通过，Phase 0 圆满收官。下次新会话直接启动 Phase 1 `L05` 并初始化 `projects/p1-cli-expense-tracker`。
