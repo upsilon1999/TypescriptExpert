@@ -1,0 +1,27 @@
+{
+  "name": "typescript-fullstack-expert-curriculum",
+  "version": "0.1.0",
+  "private": true,
+  "description": "面向编程基础薄弱学员的《TypeScript 全栈从零到中大型企业资深工程师》多项目实战自学教程与工程规范体系",
+  "packageManager": "pnpm@10.22.0",
+  "engines": {
+    "node": ">=22.14.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "pnpm -r --if-present run test",
+    "lint": "pnpm -r --if-present run lint",
+    "build": "pnpm -r --if-present run build",
+    "verify:all": "node scripts/verify-workspace.mjs --all",
+    "verify:demos": "node scripts/verify-workspace.mjs --scope demos",
+    "verify:projects": "node scripts/verify-workspace.mjs --scope projects",
+    "verify:lesson": "node scripts/verify-workspace.mjs --lesson",
+    "status": "node scripts/status.mjs"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.9"
+  }
+}

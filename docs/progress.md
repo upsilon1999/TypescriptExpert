@@ -1,0 +1,91 @@
+# 课程开发进度总表与会话交接看板 (`progress.md`)
+
+> 本文件是全套 42 节课程开发进度的**唯一人工可读真相源（Single Source of Truth）**，专门用于解决长周期、多会话跨上下文窗口开发时的进度可视与无缝续接问题。
+>
+> - 随时运行 `pnpm run status` 可直接扫描仓库真实文件，核对硬盘实际状态是否与本表一致。
+> - **强制纪律**：每完成一课的 Step 3（`PASSED`），或任意会话中途暂停前，Agent 必须更新本文件顶部“交接指针”与对应课号行。
+
+---
+
+## 1. 当前状态与交接指针（新会话开局必读）
+
+| 字段 | 当前值 |
+| :--- | :--- |
+| **总体课程进度** | `0 / 42` 课已通过评审（`0.0%`） |
+| **实战项目进度** | `0 / 6` 个项目已验收 |
+| **当前所处阶段** | `Setup Completed`（顶层规范与工程骨架已定稿，待启动 Phase 0） |
+| **中断/进行中的任务** | `无` |
+| **下一步默认动作（Next Action）** | 安装根开发依赖（`pnpm install`），并按“三步走” SOP 启动 **`L01`（Step 1：深度分析）** |
+| **上次会话交接摘要** | 完成了全部 5 份 Spec、顶层 `AGENTS.md`、3 个专职角色规范、4 套模板、Monorepo 骨架与进度追踪机制；经用户审阅确认架构无误。 |
+
+---
+
+## 2. 六大实战项目进度总览
+
+| 编号 | 项目目录 | 对应阶段 | 当前状态 | 最近更新课号 | 验收说明 |
+| :---: | :--- | :---: | :---: | :---: | :--- |
+| **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `NOT_STARTED` | — | — |
+| **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `NOT_STARTED` | — | — |
+| **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `NOT_STARTED` | — | — |
+| **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `NOT_STARTED` | — | — |
+| **P5** | `projects/p5-teamflow-saas` | Phase 5 (L32–L37) | `NOT_STARTED` | — | — |
+| **P6** | `projects/p6-ai-spec-ops-platform` | Phase 6 (L38–L42) | `NOT_STARTED` | — | — |
+
+---
+
+## 3. 全景 42 课开发进度明细（L01–L42）
+
+> 状态枚举：`TODO`（未开始）| `STEP1_DONE` | `STEP2_DONE` | `IN_REVIEW` | `REJECTED`（整改中）| `PASSED`（已通过交付）| `ESCALATED`（挂起待拍板）
+
+| 阶段 | 课号 | 课程标题 | Step 1 | Step 2 | Step 3 | 评审得分 / 轮次 | 当前状态 |
+| :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| Phase 0 | `L01` | 代码到底是怎么跑起来的？开发环境零踩坑搭建 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 0 | `L02` | TypeScript 为什么存在？编译期检查 vs 运行时执行 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 0 | `L03` | 像侦探一样查错：VS Code 断点调试与阅读调用栈 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 0 | `L04` | 数据在内存里长什么样？值类型、引用类型与作用域心智 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 1 | `L05` | 类型是值的集合：基础类型、字面量类型、联合与交叉 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 1 | `L06` | 函数、对象契约与“不可变数据”思维 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 1 | `L07` | 可辨识联合与类型收窄：把非法状态消灭在编译期 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 1 | `L08` | 泛型不是玄学：从“类型参数”到约束与常用工具类型 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 1 | `L09` | 类型体操的底层原理：条件类型、映射类型与 `infer` 实用边界 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 1 | `L10` | 异步编程与运行时边界：Promise、`async/await` 与 Zod 校验 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 1 | `L11` | 模块化、错误处理与 Vitest 单元测试实战（P1 验收） | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 2 | `L12` | 浏览器与 React 的第一性原理：UI = f(state) | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 2 | `L13` | 状态心智模型与不可变更新：`useState` 与 `useReducer` | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 2 | `L14` | 副作用真相与自定义 Hook：`useEffect` 何时该用与何时不该用 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 2 | `L15` | 企业级组件架构：泛型组件、组合模式与 Context 边界 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 2 | `L16` | 复杂表单工程：React Hook Form + Zod 强类型校验 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 2 | `L17` | 路由架构与服务端状态：React Router v7 + TanStack Query | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 2 | `L18` | 前端质量防线：Testing Library 组件测试与样式/构建规范（P2 验收） | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 3 | `L19` | 看透 HTTP 与 Node.js 网络层：不用框架手写迷你服务器 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 3 | `L20` | 轻量级现代后端框架：Fastify 路由、插件封装与请求生命周期 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 3 | `L21` | 关系型数据库心智与 Prisma 实战：建表、关联与迁移 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 3 | `L22` | 请求校验、统一错误模型与 RESTful 分页检索 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 3 | `L23` | 认证与安全基线：密码哈希、JWT 与 Refresh Token 机制 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 3 | `L24` | OpenAPI 契约文档与后端集成测试闭环（P3 验收） | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 4 | `L25` | 为什么中大型团队选择 NestJS？控制反转（IoC）与依赖注入（DI）本质 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 4 | `L26` | NestJS 请求全管道：Middleware、Guard、Interceptor、Pipe 与 Filter | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 4 | `L27` | 企业级权限模型（RBAC/ABAC）与全链路审计日志 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 4 | `L28` | 数据一致性与高并发核心：数据库事务、隔离级别与防超卖锁机制 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 4 | `L29` | 性能加速与异步解耦：Redis 缓存策略与 BullMQ 任务队列 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 4 | `L30` | 数据库进阶：原生 SQL 执行计划、索引设计原则与 Prisma vs Drizzle 深度对比 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 4 | `L31` | 企业级可观测基础：Pino 结构化日志、健康探针与后端架构验收（P4 验收） | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 5 | `L32` | pnpm Monorepo 工程化：多包拆分、依赖拓扑与共享契约包 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 5 | `L33` | 复杂业务建模：轻量 DDD 分层、领域实体与有限状态机（FSM） | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 5 | `L34` | 多租户 SaaS 架构与数据隔离：从零防止“跨公司串数据”事故 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 5 | `L35` | 全链路类型安全与 API 契约演进：OpenAPI SDK 生成与版本兼容 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 5 | `L36` | 并发冲突、幂等性设计与实时协同（SSE） | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 5 | `L37` | 中大型前端工作台架构：权限路由、状态切分与渲染性能治理（P5 验收） | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 6 | `L38` | 自动化测试金字塔与 Playwright 全栈 E2E 实战 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 6 | `L39` | 全栈性能排查实战：Node.js 内存泄漏、事件循环阻塞与前端性能分析 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 6 | `L40` | 容器化与 CI/CD 生产交付：Docker 多阶段构建与 GitHub Actions | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 6 | `L41` | 【AI 工程专题】Spec/Rules 驱动开发、AI Code Review 与安全治理 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 6 | `L42` | 资深全栈架构师结业综合验收：技术选型、架构评审与系统演进思维（P6 验收） | ⬜ | ⬜ | ⬜ | — | `TODO` |
+
+---
+
+## 4. 会话交接日志（Session Handoff Log）
+
+> 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
+
+- **Session 00（初始化）**：搭建完成全部 Spec 规范、`AGENTS.md`、三步走角色规范、4 套模板、Monorepo 骨架、`verify-workspace.mjs`、`status.mjs` 与本进度表。下次新会话直接从 `L01` 启动。
