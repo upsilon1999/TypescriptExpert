@@ -111,12 +111,22 @@ function scanAnyViolations(dirPath) {
 }
 
 function runPnpm(pkgName, scriptName) {
-  const pnpmCmd = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
-  const res = spawnSync(pnpmCmd, ["--filter", pkgName, "run", scriptName], {
-    cwd: ROOT,
-    stdio: "inherit",
-    shell: false,
-  });
+  const pnpmArgs = ["--filter", pkgName, "run", scriptName];
+  const res =
+    process.platform === "win32"
+      ? spawnSync("cmd.exe", ["/d", "/s", "/c", "pnpm.cmd", ...pnpmArgs], {
+          cwd: ROOT,
+          stdio: "inherit",
+          shell: false,
+        })
+      : spawnSync("pnpm", pnpmArgs, {
+          cwd: ROOT,
+          stdio: "inherit",
+          shell: false,
+        });
+  if (res.error) {
+    console.error(`  [ERROR] 启动 pnpm 失败: ${res.error.message}`);
+  }
   return res.status === 0;
 }
 
