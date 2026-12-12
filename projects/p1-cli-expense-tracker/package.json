@@ -1,0 +1,11 @@
+{
+  "name": "@ts-expert/p1-cli-expense-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Phase 1 实战项目 P1：CLI 个人记账与预算分析引擎",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/index.ts"
+  }
+}

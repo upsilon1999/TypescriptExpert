@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `4 / 42` 课已通过评审（`9.5%`） |
-| **实战项目进度** | `0 / 6` 个项目已验收 |
-| **当前所处阶段** | `Phase 0 已收官`（已完成 `L01`–`L04`，准备进入 `Phase 1 / L05` 并初始化实战项目 `P1`） |
+| **总体课程进度** | `5 / 42` 课已通过评审（`11.9%`） |
+| **实战项目进度** | `0 / 6` 个项目已验收（`P1` 已启动进行中） |
+| **当前所处阶段** | `Phase 1 进行中`（已完成 `L05` 并初始化实战项目 `P1`，准备进入 `L06`） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L05`（Step 1：深度分析 — 类型是值的集合：基础类型、字面量类型、联合与交叉，并规划 `projects/p1-cli-expense-tracker` 工程骨架与领域基础类型）** |
-| **上次会话交接摘要** | 完成 `L04` 三步走全流程并正式收官 Phase 0（独立子 Agent 两轮对抗评审：R1 `REJECTED` 89/100，0 Blocker，因图 3 Mermaid 子图向祖先连线隐患 `R1-01` 致 `A5=7<8` → 全面整改全部 4 项含 `R1-01`~`R1-04` 及 FAQ 循环引用补强 → R2 `PASSED` 96/100，视角 A 48/50、视角 B 48/50，全部单项 ≥ 9），产出 2 个独立 Demo（`L04-D01` 值/引用、const 锁点、副作用与浅/深拷贝实验室，`L04-D02` 词法/块级作用域与变量遮蔽实验室），并在 `docs/glossary.md` 追加 18 项新术语（累计 77 项）；全仓 `verify:all` 8 个 Demo 全部通过。 |
+| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L06`（Step 1：深度分析 — 函数、对象契约与“不可变数据”思维，并在 `projects/p1-cli-expense-tracker` 实现记账记录增删查与按分类统计纯函数）** |
+| **上次会话交接摘要** | 完成 `L05` 三步走全流程并正式开启 Phase 1 与实战项目 `P1`（独立子 Agent 两轮对抗评审：R1 `REJECTED` 90/100，触发 `B8` 含 `R1-01` FAQ Q4/词汇表 `TS2835` 实测码修正与 `R1-02` JSON 代码块移除注释，及 `R1-03`~`R1-05` 3 项 Minor → 全面整改全部 5 项 → R2 `PASSED` 97/100，视角 A 49/50、视角 B 48/50，0 Blocker，全部单项 ≥ 9），产出 2 个独立 Demo（`L05-D01` 类型即集合/字面量/联合/交叉实验室，`L05-D02` `unknown` 安全门卫 vs `any` 毒药传染实验室）、初始化 `projects/p1-cli-expense-tracker` 工程骨架与领域基础类型（`src/types/expense.ts`、`src/index.ts`），并在 `docs/glossary.md` 追加 12 项新术语（累计 89 项）；全仓 `verify:all` 11 个包（10 Demo + P1）全部通过。 |
 
 ---
 
@@ -24,7 +24,7 @@
 
 | 编号 | 项目目录 | 对应阶段 | 当前状态 | 最近更新课号 | 验收说明 |
 | :---: | :--- | :---: | :---: | :---: | :--- |
-| **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `NOT_STARTED` | — | — |
+| **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `IN_PROGRESS` | `L05` | 已完成骨架初始化、领域基础类型与首版 CLI 预览 |
 | **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `NOT_STARTED` | — | — |
 | **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `NOT_STARTED` | — | — |
 | **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `NOT_STARTED` | — | — |
@@ -43,7 +43,7 @@
 | Phase 0 | `L02` | TypeScript 为什么存在？编译期检查 vs 运行时执行 | ✅ | ✅ | ✅ | `94/100 (R1)` | `PASSED` |
 | Phase 0 | `L03` | 像侦探一样查错：VS Code 断点调试与阅读调用栈 | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
 | Phase 0 | `L04` | 数据在内存里长什么样？值类型、引用类型与作用域心智 | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
-| Phase 1 | `L05` | 类型是值的集合：基础类型、字面量类型、联合与交叉 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 1 | `L05` | 类型是值的集合：基础类型、字面量类型、联合与交叉 | ✅ | ✅ | ✅ | `97/100 (R2)` | `PASSED` |
 | Phase 1 | `L06` | 函数、对象契约与“不可变数据”思维 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 1 | `L07` | 可辨识联合与类型收窄：把非法状态消灭在编译期 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 1 | `L08` | 泛型不是玄学：从“类型参数”到约束与常用工具类型 | ⬜ | ⬜ | ⬜ | — | `TODO` |
@@ -88,6 +88,7 @@
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
 
+- **Session 05（`L05` 交付 · Phase 1 与 P1 启航）**：完成 `L05` 三件套（`lessons/phase-01-ts-core/L05-types-as-sets-unions-intersections/`）、2 个独立 Demo（`L05-D01` 类型即集合/字面量/联合/交叉实验室，`L05-D02` `unknown` 安全门卫 vs `any` 毒药传染实验室，共 4 组实测 Break-It Lab）、正式初始化实战项目 `projects/p1-cli-expense-tracker`（`package.json`、`tsconfig.json`、`README.md`、`src/types/expense.ts`、`src/index.ts`，约定财务金额整数“分” `amountCents` 与 `RecordMeta & ExpensePayload` 拆分交叉建模，并在 `L06` 补充正整数校验与纯函数增删查/统计），并在 `docs/glossary.md` 追加 12 项新术语至累计 89 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 90/100，触发 `B8` → 修复全部 `R1-01`~`R1-05` → R2 `PASSED` 97/100），全仓 `verify:all` 11 个包（10 Demo + P1）全绿。下次新会话直接启动 `L06`。
 - **Session 04（`L04` 交付 · Phase 0 收官）**：完成 `L04` 三件套（`lessons/phase-00-mindset-and-setup/L04-memory-value-reference-and-scope/`）、2 个独立 Demo（`L04-D01` 值类型/引用类型/`const`/副作用与浅深拷贝实验室、`L04-D02` 词法与块级作用域/变量遮蔽实验室，共 4 组实测 Break-It Lab），在 `docs/glossary.md` 追加 18 项新术语至累计 77 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 89/100，0 Blocker，因 `A5=7<8` 打回 → 整改全部 `R1-01`~`R1-04` 及 FAQ Q4 补强 → R2 `PASSED` 96/100），全仓 `verify:all` 8 个 Demo 全部通过，Phase 0 圆满收官。下次新会话直接启动 Phase 1 `L05` 并初始化 `projects/p1-cli-expense-tracker`。
 - **Session 03（`L03` 交付）**：完成 `L03` 三件套（`lessons/phase-00-mindset-and-setup/L03-debugging-breakpoints-and-stack-trace/`）、2 个独立 Demo（`L03-D01` 埋有 3 个隐蔽逻辑 Bug 的断点侦探靶场、`L03-D02` 4 层同步调用链与 `Error.stack` 解剖台）、仓库级 `.vscode/launch.json` 调试启动配置（基于 `node --import tsx` 与 `skipFiles` 屏蔽 `<node_internals>/**`），并在 `docs/glossary.md` 追加 18 项新术语至累计 59 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 85/100 → 整改全部 3 Blocker + 4 Minor → R2 `PASSED` 96/100），全仓 `verify:all` 6 个 Demo 全部通过。下次新会话直接启动 `L04`。
 - **Session 02（`L02` 交付）**：完成 `L02` 三件套（`lessons/phase-00-mindset-and-setup/L02-why-typescript-compile-vs-runtime/`）、2 个独立 Demo（`L02-D01` 含 `start:js` 纯 JS 炸雷对照 + TS 安全版，`L02-D02` 含 `tsc` 拦截 vs `tsx` 强跑放行的类型擦除震撼实验）与 `docs/glossary.md`（追加 14 项新术语至累计 41 项）。Step 3 独立评审 Round 1 一次 `PASSED`（94/100，0 Blocker / 0 Major），全仓 `verify:all` 4 个 Demo 全部通过。下次新会话直接启动 `L03`。
