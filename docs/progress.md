@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `2 / 42` 课已通过评审（`4.8%`） |
+| **总体课程进度** | `4 / 42` 课已通过评审（`9.5%`） |
 | **实战项目进度** | `0 / 6` 个项目已验收 |
-| **当前所处阶段** | `Phase 0 进行中`（已完成 `L01`–`L02`，准备进入 `L03`） |
+| **当前所处阶段** | `Phase 0 已收官`（已完成 `L01`–`L04`，准备进入 `Phase 1 / L05` 并初始化实战项目 `P1`） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L03`（Step 1：深度分析 — 像侦探一样查错：VS Code 断点调试与阅读调用栈）** |
-| **上次会话交接摘要** | 完成 `L02` 三步走全流程（独立子 Agent Round 1 一次 `PASSED` 94/100，0 Blocker），产出 2 个独立 Demo（`L02-D01` 纯 JS 3 大业务坑 vs TS 护栏对照、`L02-D02` 编译期 vs 运行时类型擦除及 `tsc` 拦截 vs `tsx` 放行实测对照），并在 `docs/glossary.md` 追加 14 项新术语（累计 41 项）；全仓 `verify:all` 通过。 |
+| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L05`（Step 1：深度分析 — 类型是值的集合：基础类型、字面量类型、联合与交叉，并规划 `projects/p1-cli-expense-tracker` 工程骨架与领域基础类型）** |
+| **上次会话交接摘要** | 完成 `L04` 三步走全流程并正式收官 Phase 0（独立子 Agent 两轮对抗评审：R1 `REJECTED` 89/100，0 Blocker，因图 3 Mermaid 子图向祖先连线隐患 `R1-01` 致 `A5=7<8` → 全面整改全部 4 项含 `R1-01`~`R1-04` 及 FAQ 循环引用补强 → R2 `PASSED` 96/100，视角 A 48/50、视角 B 48/50，全部单项 ≥ 9），产出 2 个独立 Demo（`L04-D01` 值/引用、const 锁点、副作用与浅/深拷贝实验室，`L04-D02` 词法/块级作用域与变量遮蔽实验室），并在 `docs/glossary.md` 追加 18 项新术语（累计 77 项）；全仓 `verify:all` 8 个 Demo 全部通过。 |
 
 ---
 
@@ -41,8 +41,8 @@
 | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
 | Phase 0 | `L01` | 代码到底是怎么跑起来的？开发环境零踩坑搭建 | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
 | Phase 0 | `L02` | TypeScript 为什么存在？编译期检查 vs 运行时执行 | ✅ | ✅ | ✅ | `94/100 (R1)` | `PASSED` |
-| Phase 0 | `L03` | 像侦探一样查错：VS Code 断点调试与阅读调用栈 | ⬜ | ⬜ | ⬜ | — | `TODO` |
-| Phase 0 | `L04` | 数据在内存里长什么样？值类型、引用类型与作用域心智 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 0 | `L03` | 像侦探一样查错：VS Code 断点调试与阅读调用栈 | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
+| Phase 0 | `L04` | 数据在内存里长什么样？值类型、引用类型与作用域心智 | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
 | Phase 1 | `L05` | 类型是值的集合：基础类型、字面量类型、联合与交叉 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 1 | `L06` | 函数、对象契约与“不可变数据”思维 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 1 | `L07` | 可辨识联合与类型收窄：把非法状态消灭在编译期 | ⬜ | ⬜ | ⬜ | — | `TODO` |
@@ -88,6 +88,8 @@
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
 
+- **Session 04（`L04` 交付 · Phase 0 收官）**：完成 `L04` 三件套（`lessons/phase-00-mindset-and-setup/L04-memory-value-reference-and-scope/`）、2 个独立 Demo（`L04-D01` 值类型/引用类型/`const`/副作用与浅深拷贝实验室、`L04-D02` 词法与块级作用域/变量遮蔽实验室，共 4 组实测 Break-It Lab），在 `docs/glossary.md` 追加 18 项新术语至累计 77 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 89/100，0 Blocker，因 `A5=7<8` 打回 → 整改全部 `R1-01`~`R1-04` 及 FAQ Q4 补强 → R2 `PASSED` 96/100），全仓 `verify:all` 8 个 Demo 全部通过，Phase 0 圆满收官。下次新会话直接启动 Phase 1 `L05` 并初始化 `projects/p1-cli-expense-tracker`。
+- **Session 03（`L03` 交付）**：完成 `L03` 三件套（`lessons/phase-00-mindset-and-setup/L03-debugging-breakpoints-and-stack-trace/`）、2 个独立 Demo（`L03-D01` 埋有 3 个隐蔽逻辑 Bug 的断点侦探靶场、`L03-D02` 4 层同步调用链与 `Error.stack` 解剖台）、仓库级 `.vscode/launch.json` 调试启动配置（基于 `node --import tsx` 与 `skipFiles` 屏蔽 `<node_internals>/**`），并在 `docs/glossary.md` 追加 18 项新术语至累计 59 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 85/100 → 整改全部 3 Blocker + 4 Minor → R2 `PASSED` 96/100），全仓 `verify:all` 6 个 Demo 全部通过。下次新会话直接启动 `L04`。
 - **Session 02（`L02` 交付）**：完成 `L02` 三件套（`lessons/phase-00-mindset-and-setup/L02-why-typescript-compile-vs-runtime/`）、2 个独立 Demo（`L02-D01` 含 `start:js` 纯 JS 炸雷对照 + TS 安全版，`L02-D02` 含 `tsc` 拦截 vs `tsx` 强跑放行的类型擦除震撼实验）与 `docs/glossary.md`（追加 14 项新术语至累计 41 项）。Step 3 独立评审 Round 1 一次 `PASSED`（94/100，0 Blocker / 0 Major），全仓 `verify:all` 4 个 Demo 全部通过。下次新会话直接启动 `L03`。
 - **Session 01（`L01` 交付）**：完成根依赖安装（新增根 `devDependencies`: `@types/node@^22.15.0`）；修复 `scripts/verify-workspace.mjs` 在 Windows Node 24 下调用 `pnpm.cmd` 报 `EINVAL` 的兼容性（改为 `cmd.exe /d /s /c pnpm.cmd`）；完成 `L01` 三件套（`lessons/phase-00-mindset-and-setup/L01-how-code-runs-and-setup/`）、2 个独立 Demo（`L01-D01`、`L01-D02`）与 `docs/glossary.md`（27 项基础术语）。Step 3 经独立子 Agent 两轮对抗评审（R1 `REJECTED` 87/100 → 整改全部 6 项 → R2 `PASSED` 96/100），全仓 `verify:all` 通过。下次新会话直接启动 `L02`。
 - **Session 00（初始化）**：搭建完成全部 Spec 规范、`AGENTS.md`、三步走角色规范、4 套模板、Monorepo 骨架、`verify-workspace.mjs`、`status.mjs` 与本进度表。下次新会话直接从 `L01` 启动。

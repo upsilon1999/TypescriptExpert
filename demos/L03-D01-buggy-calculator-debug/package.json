@@ -1,0 +1,10 @@
+{
+  "name": "@ts-expert/demo-l03-d01-buggy-calculator-debug",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/index.ts"
+  }
+}

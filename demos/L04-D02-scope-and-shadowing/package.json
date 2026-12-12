@@ -1,0 +1,10 @@
+{
+  "name": "@ts-expert/demo-l04-d02-scope-and-shadowing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/index.ts"
+  }
+}

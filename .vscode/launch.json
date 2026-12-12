@@ -1,0 +1,35 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "调试当前打开的 TS 文件 (tsx)",
+      "runtimeArgs": ["--import", "tsx"],
+      "args": ["${file}"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "调试 L03-D01：电商账单计算器断点靶场",
+      "runtimeArgs": ["--import", "tsx"],
+      "args": ["${workspaceFolder}/demos/L03-D01-buggy-calculator-debug/src/index.ts"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "调试 L03-D02：调用栈与 Error Stack Trace 解剖台",
+      "runtimeArgs": ["--import", "tsx"],
+      "args": ["${workspaceFolder}/demos/L03-D02-reading-stack-trace/src/index.ts"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ]
+}
