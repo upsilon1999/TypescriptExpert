@@ -1,6 +1,11 @@
 import type { CliCommand, CommandSuccess } from "./types/command.js";
 import type { ExpenseRecord } from "./types/expense.js";
-import { formatAmount, normalizeRawNote } from "./types/expense.js";
+import {
+  ALL_EXPENSE_CATEGORIES,
+  EXPENSE_CATEGORY_LABELS,
+  formatAmount,
+  normalizeRawNote,
+} from "./types/expense.js";
 import { assertNever, formatLedgerError } from "./types/result.js";
 import { executeCommand } from "./services/command-dispatcher.js";
 
@@ -33,7 +38,7 @@ function renderSuccess(output: CommandSuccess): void {
       console.log(`  [${output.currency} · ${output.kind} 分类降序统计]`);
       for (const item of output.summaries) {
         console.log(
-          `    分类 ${item.category} | 笔数：${item.count} | 合计：${formatAmount(item.totalCents, output.currency)}`,
+          `    分类 ${EXPENSE_CATEGORY_LABELS[item.category]}（${item.category}） | 笔数：${item.count} | 合计：${formatAmount(item.totalCents, output.currency)}`,
         );
       }
       break;
@@ -42,17 +47,35 @@ function renderSuccess(output: CommandSuccess): void {
         `  [${output.totals.currency} 收支总览] 收入 ${formatAmount(output.totals.totalIncomeCents, output.totals.currency)} | 支出 ${formatAmount(output.totals.totalExpenseCents, output.totals.currency)} | 净结余 ${formatAmount(output.totals.netBalanceCents, output.totals.currency)}`,
       );
       break;
+    case "paginate":
+      console.log(
+        `  [分页浏览] 第 ${output.page.page}/${output.page.totalPages} 页（每页 ${output.page.pageSize} 条，共 ${output.page.totalItems} 条 | 上一页:${output.page.hasPrev} | 下一页:${output.page.hasNext}）`,
+      );
+      printRecords(output.page.items);
+      break;
+    case "group":
+      console.log("  [按分类泛型分组结果]");
+      for (const category of ALL_EXPENSE_CATEGORIES) {
+        const items = output.groups[category];
+        if (items !== undefined && items.length > 0) {
+          const ids = items.map((record) => record.id).join(", ");
+          console.log(
+            `    ${EXPENSE_CATEGORY_LABELS[category]}（${category}）：${items.length} 条 [${ids}]`,
+          );
+        }
+      }
+      break;
     default:
       assertNever(output, "renderSuccess");
   }
 }
 
-console.log("=== P1 CLI 个人记账与预算分析引擎（L07 Result 模型与命令分发器） ===");
+console.log("=== P1 CLI 个人记账与预算分析引擎（L08 泛型工具与常用工具类型升级） ===");
 
 const rawNote1: unknown = "  中午团队聚餐麻辣烫  ";
 const rawNote2: unknown = null;
 
-// 按顺序构造一组强类型 CLI 命令（含合法业务流与 3 条刻意构造的非法边界命令）
+// 按顺序构造一组强类型 CLI 命令（含合法业务流与 4 条刻意构造的非法边界命令）
 const commandQueue: readonly CliCommand[] = [
   {
     type: "add",
@@ -118,6 +141,12 @@ const commandQueue: readonly CliCommand[] = [
   { type: "totals", currency: "CNY" },
   // 合法删除命令
   { type: "remove", id: "REC-005" },
+  // 合法分页命令（此时账本剩余 4 条，每页 2 条共 2 页；第 3 页用于验证越界空页边界）
+  { type: "paginate", pagination: { page: 1, pageSize: 2 } },
+  { type: "paginate", pagination: { page: 2, pageSize: 2 } },
+  { type: "paginate", pagination: { page: 3, pageSize: 2 } },
+  // 合法按分类泛型分组命令
+  { type: "group" },
   // 边界测试 1：非法负数金额
   {
     type: "add",
@@ -144,6 +173,8 @@ const commandQueue: readonly CliCommand[] = [
   },
   // 边界测试 3：删除不存在的账单编号
   { type: "remove", id: "REC-999" },
+  // 边界测试 4：非法分页页码（page 必须为正整数）
+  { type: "paginate", pagination: { page: 0, pageSize: 2 } },
 ];
 
 let currentLedger: readonly ExpenseRecord[] = [];

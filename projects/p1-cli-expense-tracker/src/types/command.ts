@@ -2,12 +2,14 @@ import type {
   CategorySummary,
   CurrencyCode,
   CurrencyTotals,
+  ExpenseCategory,
   ExpenseFilter,
   ExpensePayload,
   ExpenseRecord,
   RecordMeta,
   TransactionKind,
 } from "./expense.js";
+import type { PageResult, PaginationOptions } from "../utils/collection.js";
 
 // CLI 命令可辨识联合（判别字段为 type）：每种命令只携带自己必需的合法字段
 export interface AddExpenseCommand {
@@ -37,12 +39,25 @@ export interface CalculateTotalsCommand {
   readonly currency: CurrencyCode;
 }
 
+export interface PaginateExpensesCommand {
+  readonly type: "paginate";
+  readonly pagination: PaginationOptions;
+  readonly filter?: ExpenseFilter;
+}
+
+export interface GroupExpensesCommand {
+  readonly type: "group";
+  readonly filter?: ExpenseFilter;
+}
+
 export type CliCommand =
   | AddExpenseCommand
   | RemoveExpenseCommand
   | ListExpensesCommand
   | SummaryByCategoryCommand
-  | CalculateTotalsCommand;
+  | CalculateTotalsCommand
+  | PaginateExpensesCommand
+  | GroupExpensesCommand;
 
 // 命令执行成功后的结构化输出（同样以 type 作为判别字段，方便终端按命令渲染）
 export type CommandSuccess =
@@ -69,4 +84,12 @@ export type CommandSuccess =
   | {
       readonly type: "totals";
       readonly totals: CurrencyTotals;
+    }
+  | {
+      readonly type: "paginate";
+      readonly page: PageResult<ExpenseRecord>;
+    }
+  | {
+      readonly type: "group";
+      readonly groups: Partial<Record<ExpenseCategory, readonly ExpenseRecord[]>>;
     };

@@ -5,6 +5,8 @@ import { assertNever } from "../types/result.js";
 import {
   addExpense,
   calculateTotals,
+  groupExpensesByCategory,
+  paginateExpenses,
   queryExpenses,
   removeExpenseById,
   summarizeByCategory,
@@ -77,6 +79,33 @@ export function executeCommand(
         value: {
           type: "totals",
           totals,
+        },
+      };
+    }
+    case "paginate": {
+      const pageResult = paginateExpenses(
+        records,
+        command.pagination,
+        command.filter,
+      );
+      if (!pageResult.ok) {
+        return pageResult;
+      }
+      return {
+        ok: true,
+        value: {
+          type: "paginate",
+          page: pageResult.value,
+        },
+      };
+    }
+    case "group": {
+      const groups = groupExpensesByCategory(records, command.filter);
+      return {
+        ok: true,
+        value: {
+          type: "group",
+          groups,
         },
       };
     }

@@ -1,5 +1,5 @@
 // 通用可辨识结果模型（Result Pattern）：
-// 尖括号里的 T（成功数据）与 E（错误详情）是类型填空占位符（详见 L08 泛型专题）
+// 泛型双占位符 <T, E> 分别承载成功数据与结构化业务错误
 export interface OkResult<T> {
   readonly ok: true;
   readonly value: T;
@@ -12,13 +12,19 @@ export interface ErrResult<E> {
 
 export type Result<T, E> = OkResult<T> | ErrResult<E>;
 
-// 账本核心业务错误的可辨识联合（判别字段为 code）
+// 通用分页参数校验错误的可辨识联合（供集合分页工具与账本错误共享，保持单向无环依赖）
+export type PaginationError =
+  | { readonly code: "INVALID_PAGE"; readonly received: number }
+  | { readonly code: "INVALID_PAGE_SIZE"; readonly received: number };
+
+// 账本核心业务错误的可辨识联合（判别字段为 code），并入通用分页参数校验错误
 export type LedgerError =
   | { readonly code: "EMPTY_ID" }
   | { readonly code: "EMPTY_DATE" }
   | { readonly code: "INVALID_AMOUNT"; readonly received: number }
   | { readonly code: "DUPLICATE_ID"; readonly id: string }
-  | { readonly code: "RECORD_NOT_FOUND"; readonly id: string };
+  | { readonly code: "RECORD_NOT_FOUND"; readonly id: string }
+  | PaginationError;
 
 /**
  * 穷尽性检查守卫：仅接受空集类型 never。
@@ -43,6 +49,10 @@ export function formatLedgerError(error: LedgerError): string {
       return `账单编号重复，已存在 id=${error.id}`;
     case "RECORD_NOT_FOUND":
       return `未找到目标账单，无法操作 id=${error.id}`;
+    case "INVALID_PAGE":
+      return `页码（page）必须为正整数，当前收到：${error.received}`;
+    case "INVALID_PAGE_SIZE":
+      return `每页条数（pageSize）必须为正整数，当前收到：${error.received}`;
     default:
       return assertNever(error, "formatLedgerError");
   }

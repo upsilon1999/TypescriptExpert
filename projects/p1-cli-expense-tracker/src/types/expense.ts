@@ -21,6 +21,16 @@ export const ALL_EXPENSE_CATEGORIES: readonly ExpenseCategory[] = [
   "other",
 ];
 
+// Record<ExpenseCategory, string> 强制覆盖全部 6 个分类，未来新增分类漏写标签会直接触发 TS2741
+export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
+  food: "餐饮美食",
+  transport: "交通出行",
+  housing: "居住水电",
+  entertainment: "休闲娱乐",
+  study: "学习成长",
+  other: "其他收支",
+};
+
 // 2. 对象契约优先用 interface + readonly：通过 extends 组合出不可变完整账单
 export interface RecordMeta {
   readonly id: string;
@@ -39,11 +49,9 @@ export interface ExpensePayload {
 // 接口多重继承：完整账单同时具备 RecordMeta 与 ExpensePayload 的全部只读字段
 export interface ExpenseRecord extends RecordMeta, ExpensePayload {}
 
-// 查询筛选条件契约：全字段可选且只读，配合 exactOptionalPropertyTypes 防止显式传入 undefined
-export interface ExpenseFilter {
-  readonly kind?: TransactionKind;
-  readonly category?: ExpenseCategory;
-  readonly currency?: CurrencyCode;
+// 查询筛选条件契约：用 Partial + Pick 从 ExpensePayload 自动派生，消除重复声明且自动同步字段类型
+export interface ExpenseFilter
+  extends Partial<Pick<ExpensePayload, "kind" | "category" | "currency">> {
   readonly keyword?: string;
 }
 

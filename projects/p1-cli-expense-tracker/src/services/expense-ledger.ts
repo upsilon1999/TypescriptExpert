@@ -2,6 +2,7 @@ import type {
   CategorySummary,
   CurrencyCode,
   CurrencyTotals,
+  ExpenseCategory,
   ExpenseFilter,
   ExpensePayload,
   ExpenseRecord,
@@ -10,6 +11,12 @@ import type {
 } from "../types/expense.js";
 import { ALL_EXPENSE_CATEGORIES, normalizeRawNote } from "../types/expense.js";
 import type { LedgerError, Result } from "../types/result.js";
+import type {
+  PageResult,
+  PaginationError,
+  PaginationOptions,
+} from "../utils/collection.js";
+import { filterItems, groupBy, paginateItems } from "../utils/collection.js";
 
 /**
  * 按编号查找单条账单记录（只读遍历，找不到时返回 undefined）
@@ -99,7 +106,7 @@ export function queryExpenses(
     normalizedKeyword = filter.keyword.trim().toLowerCase();
   }
 
-  return records.filter((record) => {
+  return filterItems(records, (record) => {
     if (filter.kind !== undefined && record.kind !== filter.kind) {
       return false;
     }
@@ -117,6 +124,29 @@ export function queryExpenses(
     }
     return true;
   });
+}
+
+/**
+ * 先按可选筛选条件过滤账单，再交给通用泛型分页函数切片返回
+ */
+export function paginateExpenses(
+  records: readonly ExpenseRecord[],
+  options: PaginationOptions,
+  filter: ExpenseFilter = {},
+): Result<PageResult<ExpenseRecord>, PaginationError> {
+  const matched = queryExpenses(records, filter);
+  return paginateItems(matched, options);
+}
+
+/**
+ * 复用通用泛型 groupBy 将账单按分类归组为只读分组字典
+ */
+export function groupExpensesByCategory(
+  records: readonly ExpenseRecord[],
+  filter: ExpenseFilter = {},
+): Partial<Record<ExpenseCategory, readonly ExpenseRecord[]>> {
+  const matched = queryExpenses(records, filter);
+  return groupBy(matched, (record) => record.category);
 }
 
 /**

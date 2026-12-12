@@ -133,3 +133,20 @@
 | `L07` | 穷尽性检查与 `assertNever` | Exhaustiveness Check / `assertNever` | 在 `switch` 的 `default` 分支把剩余值传给仅接受 `never` 的函数，确保联合类型的所有分支无一遗漏 | 联合新增分支但漏改 `switch` 时，编译期立刻报 `TS2345`；即使返回 `void` 的函数也 100% 生效 |
 | `L07` | 结果类型模式与泛型占位符预览 | Result Pattern (`Result<T, E>`) / Generics Preview | 用 `{ ok: true, value } \| { ok: false, error }` 显式返回成功数据或业务错误的可辨识联合；`<T, E>` 为双空类型模板预览 | 可预期业务校验失败优先用 `Result` 写进签名，不可恢复的系统崩溃才用 `throw`；泛型机制将于 `L08` 系统拆解 |
 | `L07` | 命令分发器 | Command Dispatcher | 接收强类型命令可辨识联合，按判别字段 `type` 将请求路由至对应业务纯函数执行的统一中枢 | 配合 `switch (command.type)` 与 `assertNever`，新增命令时编译器自动标出所有待补齐入口 |
+| `L08` | 泛型与类型参数 | Generics / Type Parameter (`<T>`) | 写在尖括号里的“类型占位符”，让同一份函数或接口按调用方传入的具体数据类型动态适配且保留精确类型 | 类似可换模具的饼干成型机；只在编译期存在，运行前全部擦除，不能在运行时写 `console.log(T)` |
+| `L08` | 类型实参推导 | Type Argument Inference | 调用泛型函数时无需手动敲尖括号，编译器根据你传入的值参数自动反推 `<T>` 具体是什么类型 | 绝大多数时候直接写 `wrapInBox("hi")` 即可，仅当无入参可推断时才需显式写尖括号 |
+| `L08` | 泛型接口 / 泛型容器 | Generic Interface | 带类型参数的通用数据结构蓝图（如 `DataBox<T>`、`PageResult<T>`），用来统一包装各类业务实体 | 写一次 `PageResult<T>` 即可复用在账单、书签、订单等所有列表分页返回中 |
+| `L08` | 泛型约束 | Generic Constraint (`T extends ...`) | 写在尖括号里的最低准入门槛，规定传入的类型参数 `T` 至少必须具备指定字段或属于某集合 | 区别于接口继承 `interface A extends B`；不加约束直接在函数体读 `item.id` 会报 `TS2339` |
+| `L08` | 键名查询运算符 | `keyof` Operator | 在编译期提取一个对象类型的全部属性名，并自动拼成字面量联合白名单（如 `"id" \| "title"`） | 配合 `<T, K extends keyof T>` 可彻底消灭动态取值时的字段名拼写错误（`TS2345`） |
+| `L08` | 索引访问类型 | Indexed Access Type (`T[K]`) | 在类型位置写作 `对象类型[键类型]`（如 `BookItem["priceCents"]` 或 `T[K]`），用来查出某属性对应的值类型 | 类型位置只能用方括号 `T[K]` 查表，绝不能写成点号 `T.K` |
+| `L08` | 工具类型 | Utility Types | TypeScript 官方内置的一组基于泛型实现的“类型加工模具”，用来从核心接口快速派生衍生契约 | 坚持单一真相源原则，少抄重复接口；所有工具类型仅编译期生效，运行时会被彻底擦除 |
+| `L08` | 浅层修饰工具类型 | `Partial<T>` / `Required<T>` / `Readonly<T>` | 分别把类型 `T` 第一层属性批量变成可选 `?`、必填或只读 `readonly` 的内置工具类型 | 均为浅层变换，只处理顶层属性；深层递归只读（`DeepReadonly`）将在 `L09` 剖析 |
+| `L08` | 摘抄与剔除工具类型 | `Pick<T, K>` / `Omit<T, K>` | `Pick` 按白名单保留指定字段，`Omit` 按黑名单剔除指定字段（官方 `Omit` 允许 `K` 为 `keyof any`，含 `string \| number \| symbol`） | ① 不会在运行时自动删除敏感字段，脱敏须显式构造新对象；② 官方 `Omit` 拼错键名不报错，强严格场景可用 `MyOmit` |
+| `L08` | 键值对字典类型 | `Record<K, V>` | 规定对象所有键来自 `K`、每个键对应的值皆为 `V` 的字典契约；当 `K` 为字面量联合时强制全覆盖 | 枚举中文标签表首选写法，漏写任一键立刻报 `TS2741`；分组场景常外包 `Partial<Record<K, V>>` 防空 |
+| `L08` | 返回值提取与类型空间 `typeof` | `ReturnType<T>` / Type-space `typeof` | 写在类型位置的 `typeof fn` 提取函数的静态签名，`ReturnType<...>` 再从中自动取出返回值类型 | 漏写 `typeof` 直接传函数名会报 `TS2749`；类型空间 `typeof` 不会在运行时调用函数 |
+| `L08` | 简单映射遍历与 `Exclude` 预览 | Mapped Type `[P in K]` / `Exclude<T, U>` | `[P in K]: T[P]` 像编译期小循环逐个抄写联合键名 `K` 生成新属性；`Exclude` 从联合类型中剔除指定成员 | 读懂 3 行 `MyPick` 的核心积木；`Exclude` 背后的条件类型机制将在 `L09` 彻底拆解 |
+| `L08` | 三元条件表达式 | Ternary Expression (`? :`) | 形如 `条件 ? 真分支值 : 假分支值` 的单行条件求值表达式，适合简洁二选一赋值 | 超过一层嵌套的三元表达式可读性极差，复杂分支请改用 `if...else` 或 `switch` |
+| `L08` | 谓词函数、数组切片与向上取整 | Predicate / `Array.prototype.slice` / `Math.ceil` | 谓词函数指返回 `boolean` 的判断回调；`.slice(start, end)` 无副作用截取子数组（含头不含尾）；`Math.ceil` 向上进位取整 | 分页计算总页数和切片的三大常客；`.slice()` 绝不修改原数组，区别于原地删改的 `.splice()` |
+| `L08` | 自有属性检测、属性定义与原型 | `Object.hasOwn` / `Object.defineProperty` / Prototype | 对象背后挂着的公共默认工具箱叫原型（含 `toString`/`__proto__`）；`Object.hasOwn` 仅检测自身属性，`Object.defineProperty` 向对象自身直接写入数据属性 | 写通用 `groupBy` 分组字典时双管齐下，既防读 `"toString"` 误命中原型方法，又防写 `"__proto__"` 触发原型篡改 |
+| `L08` | 仅类型重新导出 | Type Re-export (`export type { ... }`) | 将导入的类型再对外转发共享给下游模块的语法，编译后完全擦除、不产生运行时代码 | 利于分层模块就近引入共享错误或契约类型，同时保持模块依赖为单向无环结构 |
+| `L08` | 非空断言 | Non-null Assertion (`x!`) | 写在变量或表达式末尾的感叹号（区别于前缀逻辑取反 `!flag`），强行向编译器宣称该值绝非 `null` 或 `undefined` | 仅在编译期“蒙住编译器眼睛”，运行前会被擦除；实际为空时立刻爆运行时 `TypeError`，应改用 `!== undefined` 收窄 |
