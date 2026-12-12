@@ -120,3 +120,16 @@
 | `L06` | 声明式与命令式编程 | Declarative vs Imperative | 命令式手写循环下标与中间变量逐步操作；声明式直接表达“筛什么→转什么→算什么”的目标流水线 | 声明式链式管道更易读且减少手写临时状态 Bug，但要避免在回调里暗藏外部副作用 |
 | `L06` | JavaScript 2023 标准 | `ES2023` (ECMAScript 2023) | JavaScript 在 2023 年发布的官方语言标准版本，新增 `.toSorted()` 等不修改原数组的安全方法 | Node.js 22 原生内置支持，本仓库已在 `tsconfig.base.json` 的 `target`/`lib` 中启用 |
 | `L06` | 索引越界安全检查 | `noUncheckedIndexedAccess` | TS 严格编译选项：规定用下标（从 `0` 开始，如 `arr[0]`）访问数组时结果可能越界为空，类型自动附带 `\| undefined` | 逼着你先判 `if (first === undefined)` 再读属性，彻底防住空数组或越界读取引发的运行时 `TypeError` |
+| `L07` | 控制流分析 | Control Flow Analysis (CFA) | TS 编译器顺着 `if`/`else`/`return`/`switch` 等执行路线，自动推导每处代码变量剩余可能类型的静态推理引擎 | 只在编译期工作；运行前类型全部擦除，真正在运行时分流的是底层的 JS 条件判断 |
+| `L07` | 真值与假值 | Truthy / Falsy | JS 在 `if (x)` 条件位自动把值视作真或假的规则：`false`/`0`/`-0`/`0n`（大整数零 `BigInt`）/`""`/`null`/`undefined`/`NaN` 为假值，其余为真值 | 切勿用 `if (!amount)` 判空数字，否则合法的 `0` 会被误杀；注意空数组 `[]` 和空对象 `{}` 都是真值 |
+| `L07` | `in` 运算符收窄 | `in` Operator Narrowing | 写作 `"属性名" in obj`，在运行时检测对象是否具备该键，并帮助 TS 将对象联合类型收窄到拥有该属性的分支 | 当两个对象类型没有统一判别标签时最实用；使用前若对象可能是 `null` 须先排除 `raw === null` |
+| `L07` | 数组材质检测 | `Array.isArray` | 挂在 `Array` 名下的官方内置判断工具函数，用于在运行时准确判断一个值是否为数组（返回布尔值） | 因为 `typeof []` 结果是 `"object"`，判断数组必须用 `Array.isArray`；遇 `string \| readonly string[]` 时优先先判 `typeof === "string"` |
+| `L07` | 自定义类型守卫与类型谓词 | Custom Type Guard / Type Predicate (`x is T`) | 返回类型写作 `参数名 is 目标类型` 的校验函数；函数返回 `true` 时，编译器将调用处该参数收窄为目标类型 | 普通 `: boolean` 函数不会向外部传递收窄结论；TS 不核查函数体校验是否严密，严禁偷懒“盖假章” |
+| `L07` | 可辨识联合与判别字段 | Discriminated Union / Discriminant | 每个分支对象都带有同名、且取互斥字面量值的“身份标签字段”（如 `status: "pending" \| "paid"`）的联合类型 | 判别字段必须是互斥字面量（如 `"pending"`/`true`），不能是宽泛 `string`，否则 `switch` 无法干净收窄 |
+| `L07` | 非法状态不可表达原则 | Make Illegal States Unrepresentable | 通过互斥类型建模，让业务上自相矛盾的字段组合（如“既成功又失败”）根本无法通过编译，从源头消灭整类 Bug | 仅守住编译期内部构造；来自硬盘或网络的外部脏数据仍需结合运行时守卫或 `L10` 的 Zod 校验 |
+| `L07` | 状态机直觉 | State Machine | 将业务对象（如支付单、订单）生命周期中可能处于的全部合法形态，建模为有限张互斥状态卡片的思维 | 本课用可辨识联合解决单时刻合法字段组合；表驱动的合法状态流转矩阵（FSM）将在 `L33` 深入 |
+| `L07` | 多路分支语句与穿透拦截 | `switch...case` / `noFallthroughCasesInSwitch` | 按统一判别值逐项匹配分支的控制语句；`noFallthroughCasesInSwitch` 强制非空 `case` 以 `return`/`break` 结束 | 漏写 `break`/`return` 会触发 `TS7029` 防止意外滑落到下一分支；每个 `case` 加 `{}` 可隔离块级作用域 |
+| `L07` | 隐式漏返回检查 | `noImplicitReturns` | TS 严格编译选项：只要函数内部分分支写了 `return`，就强制所有其他可能执行路径也显式 `return`，否则报 `TS7030` | 防止未标返回类型（或允许返回 `undefined`）时漏写分支静默吐出 `undefined`；若已显式标非空返回类型，漏返回由严格类型检查报 `TS2366` |
+| `L07` | 穷尽性检查与 `assertNever` | Exhaustiveness Check / `assertNever` | 在 `switch` 的 `default` 分支把剩余值传给仅接受 `never` 的函数，确保联合类型的所有分支无一遗漏 | 联合新增分支但漏改 `switch` 时，编译期立刻报 `TS2345`；即使返回 `void` 的函数也 100% 生效 |
+| `L07` | 结果类型模式与泛型占位符预览 | Result Pattern (`Result<T, E>`) / Generics Preview | 用 `{ ok: true, value } \| { ok: false, error }` 显式返回成功数据或业务错误的可辨识联合；`<T, E>` 为双空类型模板预览 | 可预期业务校验失败优先用 `Result` 写进签名，不可恢复的系统崩溃才用 `throw`；泛型机制将于 `L08` 系统拆解 |
+| `L07` | 命令分发器 | Command Dispatcher | 接收强类型命令可辨识联合，按判别字段 `type` 将请求路由至对应业务纯函数执行的统一中枢 | 配合 `switch (command.type)` 与 `assertNever`，新增命令时编译器自动标出所有待补齐入口 |

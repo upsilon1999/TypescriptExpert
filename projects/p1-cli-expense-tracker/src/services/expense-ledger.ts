@@ -9,6 +9,7 @@ import type {
   TransactionKind,
 } from "../types/expense.js";
 import { ALL_EXPENSE_CATEGORIES, normalizeRawNote } from "../types/expense.js";
+import type { LedgerError, Result } from "../types/result.js";
 
 /**
  * 按编号查找单条账单记录（只读遍历，找不到时返回 undefined）
@@ -21,29 +22,33 @@ export function findExpenseById(
 }
 
 /**
- * 不可变新增账单纯函数：校验入参合法性后返回全新数组，绝不修改传入的 records
+ * 不可变新增账单纯函数：校验入参后返回显式 Result，绝不隐式抛异常或修改原数组
  */
 export function addExpense(
   records: readonly ExpenseRecord[],
   payload: ExpensePayload,
   meta: RecordMeta,
-): readonly ExpenseRecord[] {
+): Result<readonly ExpenseRecord[], LedgerError> {
   const trimmedId = meta.id.trim();
   const trimmedDate = meta.createdAt.trim();
 
   if (trimmedId === "") {
-    throw new Error("账单编号（id）不能为空");
+    return { ok: false, error: { code: "EMPTY_ID" } };
   }
   if (trimmedDate === "") {
-    throw new Error("记账日期（createdAt）不能为空");
+    return { ok: false, error: { code: "EMPTY_DATE" } };
   }
   if (!Number.isInteger(payload.amountCents) || payload.amountCents <= 0) {
-    throw new Error(
-      `金额（amountCents）必须为正整数“分”，当前收到：${payload.amountCents}`,
-    );
+    return {
+      ok: false,
+      error: { code: "INVALID_AMOUNT", received: payload.amountCents },
+    };
   }
   if (findExpenseById(records, trimmedId) !== undefined) {
-    throw new Error(`账单编号重复，已存在 id=${trimmedId}`);
+    return {
+      ok: false,
+      error: { code: "DUPLICATE_ID", id: trimmedId },
+    };
   }
 
   const nextRecord: ExpenseRecord = {
@@ -56,17 +61,30 @@ export function addExpense(
     note: normalizeRawNote(payload.note),
   };
 
-  return [...records, nextRecord];
+  return { ok: true, value: [...records, nextRecord] };
 }
 
 /**
- * 不可变删除账单纯函数：使用 filter 返回剔除目标 id 后的新数组
+ * 不可变删除账单纯函数：目标 id 不存在时显式返回 RECORD_NOT_FOUND 错误
  */
 export function removeExpenseById(
   records: readonly ExpenseRecord[],
   id: string,
-): readonly ExpenseRecord[] {
-  return records.filter((record) => record.id !== id);
+): Result<readonly ExpenseRecord[], LedgerError> {
+  const trimmedId = id.trim();
+  if (trimmedId === "") {
+    return { ok: false, error: { code: "EMPTY_ID" } };
+  }
+  if (findExpenseById(records, trimmedId) === undefined) {
+    return {
+      ok: false,
+      error: { code: "RECORD_NOT_FOUND", id: trimmedId },
+    };
+  }
+  return {
+    ok: true,
+    value: records.filter((record) => record.id !== trimmedId),
+  };
 }
 
 /**
