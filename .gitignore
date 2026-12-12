@@ -1,34 +1,89 @@
-# Dependencies
+# ============================================================
+# TypeScript Fullstack Expert Monorepo — .gitignore
+# 覆盖 Phase 0 ~ Phase 6 全栈技术栈（pnpm / TS / Vite / React /
+# Fastify / NestJS / Prisma / Vitest / Playwright / Docker）
+# ============================================================
+
+# 1. 依赖与包管理器缓存
 node_modules/
 .pnpm-store/
+.pnp
+.pnp.*
 
-# Build outputs
+# 2. 构建产物、类型缓存与工程缓存
 dist/
+dist-ssr/
 build/
-coverage/
+out/
+.vite/
 .turbo/
+.cache/
+.eslintcache
 *.tsbuildinfo
 
-# Environment & Secrets
+# 3. 环境变量与敏感凭据（仅允许提交示例模板文件）
 .env
-.env.local
-.env.*.local
+.env.*
 !.env.example
+!.env.test.example
+*.pem
+*.key
+*.p12
 
-# Database local files
+# 4. 数据库、ORM 临时产物与本地容器数据卷
 *.db
+*.db-journal
 *.sqlite
 *.sqlite3
+**/generated/prisma/
+.docker-data/
+docker-data/
+pgdata/
+redis-data/
 
-# Logs & OS
+# 5. 测试报告、覆盖率与 Playwright 产物
+coverage/
+.vitest/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+playwright/.auth/
+
+# 6. 性能排查与诊断快照（Phase 6 Profiling 产出）
+*.cpuprofile
+*.heapsnapshot
+*.heapprofile
+clinic-*/
+
+# 7. 日志与临时文件
+logs/
 *.log
 npm-debug.log*
 pnpm-debug.log*
-.DS_Store
-Thumbs.db
+yarn-debug.log*
+yarn-error.log*
+tmp/
+temp/
+*.tmp
 
-# IDE
+# 8. 操作系统生成文件
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# 9. IDE 与编辑器配置（保留共享的 VS Code 推荐配置与调试启动项）
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+!.vscode/launch.json
 .idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+*.swo
+*~
