@@ -1,4 +1,4 @@
-import type { CliCommand, CommandSuccess } from "./types/command.js";
+import type { CliCommand, CommandSuccessByType } from "./types/command.js";
 import type { ExpenseRecord } from "./types/expense.js";
 import {
   ALL_EXPENSE_CATEGORIES,
@@ -7,7 +7,13 @@ import {
   normalizeRawNote,
 } from "./types/expense.js";
 import { assertNever, formatLedgerError } from "./types/result.js";
+import type { ExtractErrValue, ExtractOkValue } from "./types/type-utils.js";
 import { executeCommand } from "./services/command-dispatcher.js";
+
+// 从 executeCommand 返回值自动派生成功与失败类型（单一真相源，无需重复手写签名）
+type DispatchedSuccess = ExtractOkValue<ReturnType<typeof executeCommand>>;
+type DispatchedError = ExtractErrValue<ReturnType<typeof executeCommand>>;
+type ReportCommandOutput = CommandSuccessByType<"report">;
 
 function printRecords(records: readonly ExpenseRecord[]): void {
   for (const record of records) {
@@ -23,7 +29,29 @@ function printRecords(records: readonly ExpenseRecord[]): void {
   console.log(`  小计：共 ${records.length} 条记录`);
 }
 
-function renderSuccess(output: CommandSuccess): void {
+function renderReport(output: ReportCommandOutput): void {
+  const report = output.report;
+  const highlightsText = report.metricHighlights
+    .map((item) => `${item.label} ${formatAmount(item.amountCents, report.currency)}`)
+    .join(" | ");
+  console.log(
+    `  [${report.currency} 深层只读分析报表] 有效记录 ${report.recordCount} 条 | ${highlightsText}`,
+  );
+  if (report.topExpenseCategory !== undefined) {
+    const top = report.topExpenseCategory;
+    console.log(
+      `    最大支出分类：${EXPENSE_CATEGORY_LABELS[top.category]}（${top.category}）${formatAmount(top.totalCents, report.currency)}（共 ${top.count} 笔）`,
+    );
+  } else {
+    console.log("    最大支出分类：暂无支出记录");
+  }
+}
+
+function printDispatchedError(error: DispatchedError): void {
+  console.log(`  [拦截:${error.code}] ${formatLedgerError(error)}`);
+}
+
+function renderSuccess(output: DispatchedSuccess): void {
   switch (output.type) {
     case "add":
       console.log(`  [成功] 已新增账单 ${output.addedId}，当前共 ${output.records.length} 条记录`);
@@ -65,12 +93,15 @@ function renderSuccess(output: CommandSuccess): void {
         }
       }
       break;
+    case "report":
+      renderReport(output);
+      break;
     default:
       assertNever(output, "renderSuccess");
   }
 }
 
-console.log("=== P1 CLI 个人记账与预算分析引擎（L08 泛型工具与常用工具类型升级） ===");
+console.log("=== P1 CLI 个人记账与预算分析引擎（L09 报表类型派生工具升级） ===");
 
 const rawNote1: unknown = "  中午团队聚餐麻辣烫  ";
 const rawNote2: unknown = null;
@@ -145,8 +176,10 @@ const commandQueue: readonly CliCommand[] = [
   { type: "paginate", pagination: { page: 1, pageSize: 2 } },
   { type: "paginate", pagination: { page: 2, pageSize: 2 } },
   { type: "paginate", pagination: { page: 3, pageSize: 2 } },
-  // 合法按分类泛型分组命令
+  // 合法按分类泛型分组与深层只读报表命令
   { type: "group" },
+  { type: "report", currency: "CNY" },
+  { type: "report", currency: "USD" },
   // 边界测试 1：非法负数金额
   {
     type: "add",
@@ -182,7 +215,7 @@ let currentLedger: readonly ExpenseRecord[] = [];
 for (const command of commandQueue) {
   const result = executeCommand(currentLedger, command);
   if (!result.ok) {
-    console.log(`  [拦截:${result.error.code}] ${formatLedgerError(result.error)}`);
+    printDispatchedError(result.error);
     continue;
   }
 

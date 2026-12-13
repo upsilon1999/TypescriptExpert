@@ -11,6 +11,7 @@ import {
   removeExpenseById,
   summarizeByCategory,
 } from "./expense-ledger.js";
+import { buildLedgerReport } from "./report-generator.js";
 
 /**
  * CLI 命令统一分发纯函数：
@@ -106,6 +107,16 @@ export function executeCommand(
         value: {
           type: "group",
           groups,
+        },
+      };
+    }
+    case "report": {
+      const report = buildLedgerReport(records, command.currency);
+      return {
+        ok: true,
+        value: {
+          type: "report",
+          report,
         },
       };
     }

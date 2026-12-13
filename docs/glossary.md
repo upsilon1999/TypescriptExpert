@@ -150,3 +150,15 @@
 | `L08` | 自有属性检测、属性定义与原型 | `Object.hasOwn` / `Object.defineProperty` / Prototype | 对象背后挂着的公共默认工具箱叫原型（含 `toString`/`__proto__`）；`Object.hasOwn` 仅检测自身属性，`Object.defineProperty` 向对象自身直接写入数据属性 | 写通用 `groupBy` 分组字典时双管齐下，既防读 `"toString"` 误命中原型方法，又防写 `"__proto__"` 触发原型篡改 |
 | `L08` | 仅类型重新导出 | Type Re-export (`export type { ... }`) | 将导入的类型再对外转发共享给下游模块的语法，编译后完全擦除、不产生运行时代码 | 利于分层模块就近引入共享错误或契约类型，同时保持模块依赖为单向无环结构 |
 | `L08` | 非空断言 | Non-null Assertion (`x!`) | 写在变量或表达式末尾的感叹号（区别于前缀逻辑取反 `!flag`），强行向编译器宣称该值绝非 `null` 或 `undefined` | 仅在编译期“蒙住编译器眼睛”，运行前会被擦除；实际为空时立刻爆运行时 `TypeError`，应改用 `!== undefined` 收窄 |
+| `L09` | 类型体操 | Type Gymnastics | 仅靠 TypeScript 类型语法组合出复杂编译期类型推演与变换的俗称 | 适度派生可建立单一真相源，但业务代码严守“嵌套不超 2 层、报错须直指具体类型”停手红线 |
+| `L09` | 条件类型 | Conditional Type (`T extends U ? X : Y`) | 写在类型位置的编译期二选一判断：若类型 `T` 可归入集合 `U` 则产出 `X`，否则产出 `Y` | 仅在编译期求值并完全擦除，零运行开销；这里的 `extends` 表示集合包含关系而非类继承 |
+| `L09` | 分布式条件类型 | Distributive Conditional Type | 当条件类型左侧是裸类型参数 `T` 且传入联合类型时，编译器自动把联合成员逐个拆开检测再合并结果的机制 | 传入空集 `never` 会分发 0 次直接产出 `never`；想整体判断不拆开时需用元组 `[T] extends [U]` 封箱 |
+| `L09` | 元组类型 | Tuple Type (`[A, B]`) | 长度固定、且每个下标位置分别限定具体类型的特殊数组类型（如 `[string, number]`） | 既可用于表达固定位置多值组合，也可在条件类型中通过 `[T]` 单元素元组关闭自动分发 |
+| `L09` | 联合保留工具类型 | `Extract<T, U>` | 官方内置条件类型工具（与 `Exclude` 相反），从联合类型 `T` 中只保留能安全归入 `U` 的子成员 | 极适合按判别字面量（如 `{ readonly type: TType }`）从可辨识联合中精准抽取单个分支 |
+| `L09` | 映射类型修饰符 | Mapped Type Modifiers (`+readonly`/`-readonly`/`+?`/`-?`) | 写在映射类型 `[K in keyof T]` 属性前后的加减号开关，用于批量贴上或撕掉只读锁与可选问号 | `-?` 是官方 `Required<T>` 的底层原理；`-readonly` 可在受控局部草稿中临时解除浅层只读 |
+| `L09` | 同态映射类型 | Homomorphic Mapped Type | 直接以 `[K in keyof T]` 遍历泛型参数键名生成的映射类型，会自动保留原修饰符并维持数组/元组结构 | 正因为同态映射特性，对 `string[]` 递归套用 `{ readonly [K in keyof T]: ... }` 会干净产出 `readonly string[]` |
+| `L09` | 递归类型与深层只读 | Recursive Type / `DeepReadonly<T>` | 在类型定义中按终止条件调用自身以逐层处理嵌套结构的写法；`DeepReadonly` 用于锁死多层对象与数组 | 写 `DeepReadonly` 必须先放行函数类型再判 `extends object`，否则方法退化为 `{}` 报 `TS2349`；漏终止条件报 `TS2589` |
+| `L09` | 剩余参数与函数参数逆变 | Rest Parameter (`...args`) / Contravariance | 形参括号里的 `...args` 把任意个实参收集为数组；在 TS 严格模式下函数入参越窄越通用，返回值越宽越通用 | 牢记零 `any` 通用函数约束模板 `(...args: never[]) => unknown`，无需写 `(...args: any[]) => any` |
+| `L09` | 条件类型推断占位符 | `infer` Keyword | 只能在条件类型 `extends` 子句右侧使用的临时抓取符，用于从函数、数组或包裹盒内部掏出局部类型 | 错写到普通接口或条件假分支会立刻触发 `TS1338`；配合可辨识联合提取时务必精准匹配目标分支（如 `OkResult<infer T>`） |
+| `L09` | 异步结果包装盒预览与递归拆箱 | `Promise<T>` (Preview) / `Awaited<T>` | `Promise<T>` 是代表未来异步结果的包装盒（运行时事件循环详见 `L10`）；`Awaited<T>` 递归剥掉多层外壳取出内部类型 | 仅在编译期推导拆箱后的静态类型，绝不会在运行时真的执行或等待异步任务 |
+| `L09` | 键重映射、模板字面量类型与首字母大写 | Key Remapping (`as`) / Template Literal Type / `Capitalize<S>` | 映射时用 `as` 改名或过滤键、用反引号在类型位拼字符串并用 `Capitalize` 将首字母大写 | 开源库底层常用，但普通业务代码容易制造晦涩契约与天书报错，应按企业停手红线克制使用 |

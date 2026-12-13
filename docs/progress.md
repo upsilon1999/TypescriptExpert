@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `8 / 42` 课已通过评审（`19.0%`） |
+| **总体课程进度** | `9 / 42` 课已通过评审（`21.4%`） |
 | **实战项目进度** | `0 / 6` 个项目已验收（`P1` 已启动进行中） |
-| **当前所处阶段** | `Phase 1 进行中`（已完成 `L08` 与 P1 通用泛型集合工具及工具类型契约升级，准备进入 `L09`） |
+| **当前所处阶段** | `Phase 1 进行中`（已完成 `L09` 与 P1 报表模块清晰可控的类型派生工具及 `report` 命令升级，准备进入 `L10`） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L09`（Step 1：深度分析 — 类型体操的底层原理：条件类型、映射类型与 `infer` 实用边界，并为 `projects/p1-cli-expense-tracker` 报表模块编写清晰可控的类型派生工具）** |
-| **上次会话交接摘要** | 完成 `L08` 三步走全流程与 P1 泛型集合工具升级（独立子 Agent 两轮对抗评审：R1 `REJECTED` 83/100，触发 `B3`/`B4`/`B8` 及 2 个 `collection.ts` 边界 Major，含 `R1-01`~`R1-06` → 全部逐条整改 → R2 `PASSED` 94/100，视角 A 47/50、视角 B 47/50，0 Blocker，0 Major，全部单项 ≥ 9），产出 2 个独立 Demo（`L08-D01` 泛型函数/泛型接口/`extends` 约束/`keyof` 与 `T[K]` 实验室，`L08-D02` 五大高频内置工具类型与手写 `MyPick`/强约束 `MyOmit` 实验室，共 4 组实测 Break-It Lab）、升级 `projects/p1-cli-expense-tracker`（新增零耦合泛型集合工具 `src/utils/collection.ts`：`PageResult<T>`/`filterItems`/`paginateItems`/`groupBy`（`Object.hasOwn` + `Object.defineProperty` 防原型键误读与 `__proto__` 篡改），用 `Partial`+`Pick` 重构 `ExpenseFilter` 并用 `Record<ExpenseCategory, string>` 定义全覆盖中文标签 `EXPENSE_CATEGORY_LABELS`，扩展 `PaginationError`、`paginate`/`group` 命令与越界空页验证），并在 `docs/glossary.md` 追加 17 项新术语（累计 133 项）；全仓 `verify:all` 17 个包（16 Demo + P1）全部通过。 |
+| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L10`（Step 1：深度分析 — 异步编程与运行时边界：Promise、`async/await` 与 Zod 校验，并为 `projects/p1-cli-expense-tracker` 实现本地 JSON 文件安全读写与启动数据校验）** |
+| **上次会话交接摘要** | 完成 `L09` 三步走全流程与 P1 报表模块清晰可控类型派生工具升级（独立子 Agent 两轮对抗评审：R1 `REJECTED` 85/100，触发 `B4`/`B8` 及 1 项 Major，含 `R1-01`~`R1-06` → 全部逐条整改 → R2 `PASSED` 94/100，视角 A 46/50、视角 B 48/50，0 Blocker，0 Major，全部单项 ≥ 9），产出 2 个独立 Demo（`L09-D01` 分布式条件类型/`[T]` 关分发/映射修饰符/递归 `DeepReadonly`/`infer` 与 `MyAwaited` 实验室，`L09-D02` 过度类型体操报错 `never` 反例 vs `KeysOfValueType` 清晰派生与企业 3 条停手红线，共 4 组实测 Break-It Lab）、升级 `projects/p1-cli-expense-tracker`（新增 `src/types/type-utils.ts`：`DeepReadonly`/`KeysOfValueType`/`ExtractOkValue`/`ExtractErrValue`，新增 `src/types/report.ts` 与 `src/services/report-generator.ts`，扩展 `command.ts` 的 `ReportCommand` 与 `CommandSuccessByType<TType>`、`command-dispatcher.ts` 与 `index.ts`），并在 `docs/glossary.md` 追加 12 组新术语（累计 145 项）；全仓 `verify:all` 19 个包（18 Demo + P1）全部通过。 |
 
 ---
 
@@ -24,7 +24,7 @@
 
 | 编号 | 项目目录 | 对应阶段 | 当前状态 | 最近更新课号 | 验收说明 |
 | :---: | :--- | :---: | :---: | :---: | :--- |
-| **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `IN_PROGRESS` | `L08` | 已完成零业务耦合泛型集合工具（`filterItems`/`paginateItems`/`groupBy`）、工具类型契约升级及 `paginate`/`group` 命令分发 |
+| **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `IN_PROGRESS` | `L09` | 已完成清晰可控的报表类型派生工具（`DeepReadonly`/`KeysOfValueType`/`ExtractOkValue`/`ExtractErrValue`）、深层只读报表纯函数与 `report` 命令分发 |
 | **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `NOT_STARTED` | — | — |
 | **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `NOT_STARTED` | — | — |
 | **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `NOT_STARTED` | — | — |
@@ -47,7 +47,7 @@
 | Phase 1 | `L06` | 函数、对象契约与“不可变数据”思维 | ✅ | ✅ | ✅ | `98/100 (R2)` | `PASSED` |
 | Phase 1 | `L07` | 可辨识联合与类型收窄：把非法状态消灭在编译期 | ✅ | ✅ | ✅ | `97/100 (R2)` | `PASSED` |
 | Phase 1 | `L08` | 泛型不是玄学：从“类型参数”到约束与常用工具类型 | ✅ | ✅ | ✅ | `94/100 (R2)` | `PASSED` |
-| Phase 1 | `L09` | 类型体操的底层原理：条件类型、映射类型与 `infer` 实用边界 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 1 | `L09` | 类型体操的底层原理：条件类型、映射类型与 `infer` 实用边界 | ✅ | ✅ | ✅ | `94/100 (R2)` | `PASSED` |
 | Phase 1 | `L10` | 异步编程与运行时边界：Promise、`async/await` 与 Zod 校验 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 1 | `L11` | 模块化、错误处理与 Vitest 单元测试实战（P1 验收） | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 2 | `L12` | 浏览器与 React 的第一性原理：UI = f(state) | ⬜ | ⬜ | ⬜ | — | `TODO` |
@@ -87,6 +87,8 @@
 ## 4. 会话交接日志（Session Handoff Log）
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
+
+- **Session 09（`L09` 交付 · P1 报表类型派生工具与深层只读分析报表落地）**：完成 `L09` 三件套（`lessons/phase-01-ts-core/L09-conditional-mapped-and-infer-boundaries/`）、2 个独立 Demo（`L09-D01` 分布式条件类型/`[T]` 关分发/映射修饰符/递归 `DeepReadonly`/`infer` 与 `MyAwaited` 实验室，`L09-D02` 过度类型体操报错 `never` 反例 vs `KeysOfValueType` 清晰派生与企业 3 条停手红线，共 4 组实测 Break-It Lab）、升级 `projects/p1-cli-expense-tracker`（新增 `src/types/type-utils.ts`：`DeepReadonly`/`KeysOfValueType`/`ExtractOkValue`/`ExtractErrValue`，新增 `src/types/report.ts` 与 `src/services/report-generator.ts`，扩展 `command.ts` 的 `ReportCommand` 与 `CommandSuccessByType<TType>`、`command-dispatcher.ts` 与 `index.ts`），并在 `docs/glossary.md` 追加 12 组新术语至累计 145 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 85/100 → 整改全部 `R1-01`~`R1-06` → R2 `PASSED` 94/100），全仓 `verify:all` 19 个包（18 Demo + P1）全绿。下次新会话直接启动 `L10`（异步编程与运行时边界：Promise、`async/await` 与 Zod 校验，并为 P1 实现本地 JSON 文件安全读写与启动数据校验；另注：`L11` 补单测时一并覆盖 `buildLedgerReport` 无支出币种边界与 `collection.ts` 的 `"__proto__"`/越界空页边界）。
 
 - **Session 08（`L08` 交付 · P1 泛型集合工具与常用工具类型落地）**：完成 `L08` 三件套（`lessons/phase-01-ts-core/L08-generics-constraints-and-utility-types/`）、2 个独立 Demo（`L08-D01` 泛型函数/泛型接口/`extends` 约束/`keyof` 与 `T[K]` 实验室，`L08-D02` `Partial`/`Pick`/`Omit`/`Record`/`ReturnType` 与手写 `MyPick`/强约束 `MyOmit` 实验室，共 4 组实测 Break-It Lab）、升级 `projects/p1-cli-expense-tracker`（新增 `src/utils/collection.ts` 通用过滤/分页/分组泛型纯函数与 `PageResult<T>`，以 `Object.hasOwn` + `Object.defineProperty` 防原型键误读与 `__proto__` 篡改；用 `Partial<Pick<...>>` 重构 `ExpenseFilter` 并用 `Record<ExpenseCategory, string>` 定义全覆盖中文标签；在 `result.ts`/`command.ts`/`command-dispatcher.ts`/`index.ts` 扩展 `PaginationError`、`paginate`/`group` 命令及第 3 页越界空页验证），并在 `docs/glossary.md` 追加 17 项新术语至累计 133 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 83/100 → 整改全部 `R1-01`~`R1-06` → R2 `PASSED` 94/100），全仓 `verify:all` 17 个包（16 Demo + P1）全绿。下次新会话直接启动 `L09`（条件类型、映射类型、`infer` 与企业工程停手红线，并为 P1 报表模块编写清晰可控的类型派生工具；另注：`L11` 补单测时请覆盖 `collection.ts` 的 `"__proto__"` 分组与越界空页边界）。
 
