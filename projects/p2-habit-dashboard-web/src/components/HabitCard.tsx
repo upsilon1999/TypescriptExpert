@@ -1,0 +1,110 @@
+import type { HabitCategory, HabitItem, HabitStatus } from "../types/habit";
+import { HABIT_CATEGORY_LABELS, HABIT_STATUS_LABELS } from "../types/habit";
+
+export interface HabitCardProps {
+  readonly habit: HabitItem;
+}
+
+const CATEGORY_BADGE_STYLES: Readonly<Record<HabitCategory, string>> = {
+  health: "bg-emerald-50 text-emerald-700",
+  learning: "bg-indigo-50 text-indigo-700",
+  focus: "bg-amber-50 text-amber-700",
+  mindfulness: "bg-sky-50 text-sky-700",
+};
+
+const STATUS_BADGE_STYLES: Readonly<Record<HabitStatus, string>> = {
+  completed: "bg-emerald-100 text-emerald-800",
+  active: "bg-slate-100 text-slate-700",
+  paused: "bg-rose-50 text-rose-700",
+};
+
+export function HabitCard({ habit }: HabitCardProps) {
+  const weeklyPercent =
+    habit.targetDaysPerWeek <= 0
+      ? 0
+      : Math.max(
+          0,
+          Math.min(
+            100,
+            Math.round(
+              (habit.completedDaysThisWeek / habit.targetDaysPerWeek) * 100,
+            ),
+          ),
+        );
+
+  return (
+    <article
+      data-habit-id={habit.id}
+      className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+    >
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className={`rounded-md px-2.5 py-1 text-xs font-medium ${CATEGORY_BADGE_STYLES[habit.category]}`}
+          >
+            {HABIT_CATEGORY_LABELS[habit.category]}
+          </span>
+          <span
+            className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_BADGE_STYLES[habit.status]}`}
+          >
+            {HABIT_STATUS_LABELS[habit.status]}
+          </span>
+        </div>
+
+        <h3 className="mt-3 text-lg font-semibold text-slate-900">
+          {habit.title}
+        </h3>
+        <p className="mt-1 text-sm leading-6 text-slate-600">
+          {habit.description}
+        </p>
+      </div>
+
+      <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
+        <div className="flex items-center justify-between text-xs text-slate-500">
+          <span>
+            本周进度：{habit.completedDaysThisWeek} / {habit.targetDaysPerWeek}{" "}
+            天
+          </span>
+          <span className="font-semibold text-slate-700">{weeklyPercent}%</span>
+        </div>
+
+        <div
+          className="h-2 w-full overflow-hidden rounded-full bg-slate-100"
+          role="progressbar"
+          aria-valuenow={weeklyPercent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`${habit.title} 本周完成进度`}
+        >
+          <div
+            className={`h-full rounded-full ${
+              habit.status === "paused" ? "bg-slate-300" : "bg-indigo-500"
+            }`}
+            style={{ width: `${weeklyPercent}%` }}
+          />
+        </div>
+
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-medium text-slate-600">
+            {habit.streakDays > 0
+              ? `已连续坚持 ${habit.streakDays} 天`
+              : "暂未开启连续记录"}
+          </span>
+          <span
+            className={
+              habit.status !== "paused" && habit.completedToday
+                ? "font-semibold text-emerald-700"
+                : "text-slate-400"
+            }
+          >
+            {habit.status === "paused"
+              ? "暂停追踪"
+              : habit.completedToday
+                ? "今日已打卡"
+                : "今日待打卡"}
+          </span>
+        </div>
+      </div>
+    </article>
+  );
+}
