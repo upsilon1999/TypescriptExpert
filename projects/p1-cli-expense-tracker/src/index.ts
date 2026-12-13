@@ -1,3 +1,5 @@
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import type { CliCommand, CommandSuccessByType } from "./types/command.js";
 import type { ExpenseRecord } from "./types/expense.js";
 import {
@@ -9,6 +11,11 @@ import {
 import { assertNever, formatLedgerError } from "./types/result.js";
 import type { ExtractErrValue, ExtractOkValue } from "./types/type-utils.js";
 import { executeCommand } from "./services/command-dispatcher.js";
+import {
+  formatStorageError,
+  loadLedgerFromFile,
+  saveLedgerToFile,
+} from "./services/ledger-storage.js";
 
 // 从 executeCommand 返回值自动派生成功与失败类型（单一真相源，无需重复手写签名）
 type DispatchedSuccess = ExtractOkValue<ReturnType<typeof executeCommand>>;
@@ -100,8 +107,6 @@ function renderSuccess(output: DispatchedSuccess): void {
       assertNever(output, "renderSuccess");
   }
 }
-
-console.log("=== P1 CLI 个人记账与预算分析引擎（L09 报表类型派生工具升级） ===");
 
 const rawNote1: unknown = "  中午团队聚餐麻辣烫  ";
 const rawNote2: unknown = null;
@@ -210,20 +215,149 @@ const commandQueue: readonly CliCommand[] = [
   { type: "paginate", pagination: { page: 0, pageSize: 2 } },
 ];
 
-let currentLedger: readonly ExpenseRecord[] = [];
+async function main(): Promise<void> {
+  console.log("=== P1 CLI 个人记账与预算分析引擎（L10 异步持久化与 Zod 启动校验升级） ===");
 
-for (const command of commandQueue) {
-  const result = executeCommand(currentLedger, command);
-  if (!result.ok) {
-    printDispatchedError(result.error);
-    continue;
+  // 使用项目根目录下的 tmp/（已在 .gitignore 忽略）存放演练 JSON，保证重复运行结果 100% 确定
+  const tmpDir = join(import.meta.dirname, "..", "tmp");
+  const ledgerFilePath = join(tmpDir, "ledger.json");
+  const brokenSyntaxPath = join(tmpDir, "broken-syntax.json");
+  const dirtyDataPath = join(tmpDir, "dirty-data.json");
+  const duplicateIdPath = join(tmpDir, "duplicate-id.json");
+
+  // 每次演示先清理旧的演练 ledger.json，确保首次冷启动场景可重复验证
+  await rm(ledgerFilePath, { force: true });
+
+  // 阶段 1：冷启动加载（文件尚不存在，安全识别 ENOENT 并初始化为空账本）
+  const initialLoad = await loadLedgerFromFile(ledgerFilePath);
+  if (!initialLoad.ok) {
+    console.log(`  [存储拦截:${initialLoad.error.code}] ${formatStorageError(initialLoad.error)}`);
+    return;
+  }
+  let currentLedger: readonly ExpenseRecord[] = initialLoad.value;
+  console.log(
+    `[阶段 1 · 冷启动加载] tmp/ledger.json 尚不存在（ENOENT），安全初始化空账本：${currentLedger.length} 条记录`,
+  );
+
+  // 阶段 2：顺序执行强类型命令队列并原子落盘
+  console.log("\n[阶段 2 · 命令分发与原子持久化]");
+  for (const command of commandQueue) {
+    const result = executeCommand(currentLedger, command);
+    if (!result.ok) {
+      printDispatchedError(result.error);
+      continue;
+    }
+
+    if (result.value.type === "add" || result.value.type === "remove") {
+      currentLedger = result.value.records;
+    }
+    renderSuccess(result.value);
   }
 
-  // 仅当新增或删除命令成功时，用返回的新快照替换当前账本引用（旧快照保持不可变）
-  if (result.value.type === "add" || result.value.type === "remove") {
-    currentLedger = result.value.records;
+  const saveResult = await saveLedgerToFile(ledgerFilePath, currentLedger);
+  if (!saveResult.ok) {
+    console.log(`  [存储拦截:${saveResult.error.code}] ${formatStorageError(saveResult.error)}`);
+    return;
   }
-  renderSuccess(result.value);
+  console.log(
+    `  [持久化成功] 已通过临时文件原子写入 tmp/ledger.json，共保存 ${currentLedger.length} 条记录`,
+  );
+
+  // 阶段 3：模拟程序重启后从本地 JSON 重新加载并通过 Zod 启动校验
+  console.log("\n[阶段 3 · 模拟重启重读与 Zod 启动校验]");
+  const reloadResult = await loadLedgerFromFile(ledgerFilePath);
+  if (!reloadResult.ok) {
+    console.log(`  [存储拦截:${reloadResult.error.code}] ${formatStorageError(reloadResult.error)}`);
+    return;
+  }
+  console.log(
+    `  [启动校验通过] 从 tmp/ledger.json 恢复 ${reloadResult.value.length} 条合法账单，重算报表核验：`,
+  );
+  const verifyReport = executeCommand(reloadResult.value, {
+    type: "report",
+    currency: "CNY",
+  });
+  if (verifyReport.ok) {
+    renderSuccess(verifyReport.value);
+  }
+
+  // 阶段 4：构造三份异常 JSON 样本（语法损坏 / 字段非法 / 跨记录重复 ID），并发检验运行时边界拦截防线
+  console.log("\n[阶段 4 · 损坏 JSON 与脏数据启动防线验收]");
+  await mkdir(tmpDir, { recursive: true });
+  await Promise.all([
+    writeFile(brokenSyntaxPath, '{"version": 1, "records": [', "utf8"),
+    writeFile(
+      dirtyDataPath,
+      JSON.stringify(
+        {
+          version: 1,
+          records: [
+            {
+              id: "REC-001",
+              createdAt: "2026-12-13",
+              kind: "expense",
+              category: "gambling",
+              amountCents: -999,
+              currency: "CNY",
+              note: "手滑改坏分类和负数金额",
+            },
+          ],
+        },
+        null,
+        2,
+      ),
+      "utf8",
+    ),
+    writeFile(
+      duplicateIdPath,
+      JSON.stringify(
+        {
+          version: 1,
+          records: [
+            {
+              id: "REC-001",
+              createdAt: "2026-12-13",
+              kind: "expense",
+              category: "food",
+              amountCents: 2500,
+              currency: "CNY",
+              note: "第一条 REC-001",
+            },
+            {
+              id: "REC-001",
+              createdAt: "2026-12-13",
+              kind: "expense",
+              category: "study",
+              amountCents: 1800,
+              currency: "CNY",
+              note: "手滑粘贴产生的重复 ID 记录",
+            },
+          ],
+        },
+        null,
+        2,
+      ),
+      "utf8",
+    ),
+  ]);
+
+  const defenseChecks = await Promise.all([
+    loadLedgerFromFile(brokenSyntaxPath),
+    loadLedgerFromFile(dirtyDataPath),
+    loadLedgerFromFile(duplicateIdPath),
+  ]);
+
+  for (const checkResult of defenseChecks) {
+    if (!checkResult.ok) {
+      console.log(
+        `  [存储拦截:${checkResult.error.code}] ${formatStorageError(checkResult.error)}`,
+      );
+    }
+  }
+
+  console.log(
+    `\n最终账本记录数：${reloadResult.value.length} 条（本地 JSON 持久化 + Zod 运行时防线全部就绪）`,
+  );
 }
 
-console.log(`\n最终账本记录数：${currentLedger.length} 条（全程零 try...catch，全部错误经 Result 收窄）`);
+await main();

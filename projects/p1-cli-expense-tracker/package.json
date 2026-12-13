@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Phase 1 实战项目 P1：CLI 个人记账与预算分析引擎",
+  "dependencies": {
+    "zod": "^3.24.2"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "start": "tsx src/index.ts"

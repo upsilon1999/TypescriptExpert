@@ -1,0 +1,13 @@
+{
+  "name": "@ts-expert/demo-l10-d02-zod-runtime-boundary",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "zod": "^3.24.2"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/index.ts"
+  }
+}

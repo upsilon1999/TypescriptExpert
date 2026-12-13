@@ -21,6 +21,56 @@ importers:
         specifier: ^3.0.9
         version: 3.2.7(@types/node@22.20.8)(tsx@4.23.15)
 
+  demos/L01-D01-first-talking-ts-program: {}
+
+  demos/L01-D02-node-runtime-vs-browser: {}
+
+  demos/L02-D01-js-pitfalls-vs-ts-guard: {}
+
+  demos/L02-D02-compile-time-vs-runtime: {}
+
+  demos/L03-D01-buggy-calculator-debug: {}
+
+  demos/L03-D02-reading-stack-trace: {}
+
+  demos/L04-D01-value-vs-reference-copy: {}
+
+  demos/L04-D02-scope-and-shadowing: {}
+
+  demos/L05-D01-sets-literals-unions-intersections: {}
+
+  demos/L05-D02-unknown-vs-any-contagion: {}
+
+  demos/L06-D01-readonly-and-contracts: {}
+
+  demos/L06-D02-array-pipeline-immutability: {}
+
+  demos/L07-D01-type-narrowing-and-guards: {}
+
+  demos/L07-D02-discriminated-unions-and-never: {}
+
+  demos/L08-D01-generics-and-constraints: {}
+
+  demos/L08-D02-utility-types-and-my-pick-omit: {}
+
+  demos/L09-D01-conditional-mapped-and-infer: {}
+
+  demos/L09-D02-type-gymnastics-redline: {}
+
+  demos/L10-D01-event-loop-and-promise-concurrency: {}
+
+  demos/L10-D02-zod-runtime-boundary:
+    dependencies:
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+
+  projects/p1-cli-expense-tracker:
+    dependencies:
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+
 packages:
 
   '@esbuild/aix-ppc64@0.28.2':
@@ -580,6 +630,9 @@ packages:
     engines: {node: '>=8'}
     hasBin: true
 
+  zod@3.25.76:
+    resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
+
 snapshots:
 
   '@esbuild/aix-ppc64@0.28.2':
@@ -1033,3 +1086,5 @@ snapshots:
     dependencies:
       siginfo: 2.0.0
       stackback: 0.0.2
+
+  zod@3.25.76: {}
