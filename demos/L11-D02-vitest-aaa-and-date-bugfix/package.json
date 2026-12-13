@@ -1,0 +1,11 @@
+{
+  "name": "@ts-expert/demo-l11-d02-vitest-aaa-and-date-bugfix",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "tsx src/index.ts"
+  }
+}

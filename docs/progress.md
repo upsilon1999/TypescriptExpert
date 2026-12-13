@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `10 / 42` 课已通过评审（`23.8%`） |
-| **实战项目进度** | `0 / 6` 个项目已验收（`P1` 已启动进行中） |
-| **当前所处阶段** | `Phase 1 进行中`（已完成 `L10` 与 P1 基于 `node:fs/promises` + `Zod` 的本地 JSON 原子持久化及启动数据校验升级，准备进入 `L11` 完成 P1 结项验收） |
+| **总体课程进度** | `11 / 42` 课已通过评审（`26.2%`） |
+| **实战项目进度** | `1 / 6` 个项目已验收（**`P1` 已正式结项验收 `ACCEPTED`**） |
+| **当前所处阶段** | `Phase 1 已圆满收官`（已完成 `L05`–`L11` 全套课程与 P1 CLI 交互入口及 29 条 Vitest 单测验收，准备进入 **Phase 2** 启动 `L12` 与 `P2`） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L11`（Step 1：深度分析 — 模块化、错误处理与 Vitest 单元测试实战，并为 `projects/p1-cli-expense-tracker` 补全 CLI 交互入口与核心统计/集合/报表/持久化单元测试，完成 P1 验收）** |
-| **上次会话交接摘要** | 完成 `L10` 三步走全流程与 P1 本地 JSON 原子持久化及 Zod 启动数据校验升级（独立子 Agent 两轮对抗评审：R1 `REJECTED` 82/100，触发 `B3` 及 3 项 Major，含 `R1-01`~`R1-06` → 全部逐条整改 → R2 `PASSED` 98/100，视角 A 49/50、视角 B 49/50，0 Blocker，0 Major，0 Minor，全部单项 ≥ 9），产出 2 个独立 Demo（`L10-D01` 116 行事件循环三层顺序/串行 150ms vs 并发倒序 80ms 保序/`Promise.all` 快速失败 vs `Promise.allSettled` 隔离实验室，`L10-D02` 115 行 `JSON.parse + as` 放行脏数据反例 vs Zod `safeParse` 与 `z.infer` 单一真相源实验室，共 4 组实测 Break-It Lab）、安装锁定依赖 `zod@^3.24.2` 并升级 `projects/p1-cli-expense-tracker`（新增 `src/schemas/expense-schema.ts` 含中文 `errorMap`、`version: 1`、`.superRefine` 重号检查与双向契约锁，新增 `src/services/ledger-storage.ts` 含 `StorageError`、`ENOENT` 冷启动兼容与 `${filePath}.${process.pid}.${randomUUID()}.tmp` 唯一临时文件原子写入及失败清理，升级 `src/index.ts` 为 4 阶段异步全链路演练），并在 `docs/glossary.md` 追加 15 组新术语（累计 160 项）；全仓 `verify:all` 21 个包（20 Demo + P1）全部通过。 |
+| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L12`（Step 1：深度分析 — 浏览器与 React 的第一性原理：`UI = f(state)`，并规划初始化 `projects/p2-habit-dashboard-web` Vite + React 19 + Tailwind 静态看板骨架）** |
+| **上次会话交接摘要** | 完成 `L11` 三步走全流程、Phase 1 圆满收官与 **P1 实战项目正式验收**（独立子 Agent 两轮对抗评审：R1 `REJECTED` 82/100，触发 `B8` 及 3 项 Major，含 `R1-01`~`R1-05` → 全部逐条整改 → R2 `PASSED` 96/100，视角 A 48/50、视角 B 48/50，0 Blocker，0 Major，全部单项 ≥ 9），产出 2 个独立 Demo（`L11-D01` 3 文件 ESM 具名导入导出与 `AppError`/`ConfigStorageError` + `cause` 错误链 vs `Result` 双轨实验室，`L11-D02` Vitest AAA 8 条边界单测驱动修复 JS `Date.UTC` 静默滚月与临界等号 Bug 实验室，共 4 组实测 Break-It Lab）、补全 `projects/p1-cli-expense-tracker` 验收增量（新增 `src/errors/cli-error.ts`、`src/cli/arg-parser.ts`、`src/cli/runner.ts`、瘦身 `src/index.ts` 为 30 行极简入口，并新增 5 套 Vitest 单元测试共 29 条用例全覆盖 `collection` `__proto__`/越界空页、`expense-ledger`、`report-generator` 无支出币种、`ledger-storage` 沙盒隔离原子写入与 `cli`/`CliFatalError` 闭环），并在 `docs/glossary.md` 追加 15 组新术语（累计 175 项）；全仓 `verify:all` 23 个包（22 Demo + P1）全部通过。 |
 
 ---
 
@@ -24,7 +24,7 @@
 
 | 编号 | 项目目录 | 对应阶段 | 当前状态 | 最近更新课号 | 验收说明 |
 | :---: | :--- | :---: | :---: | :---: | :--- |
-| **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `IN_PROGRESS` | `L10` | 已完成基于 `node:fs/promises` + `node:crypto` + `Zod` 的本地 JSON 原子持久化（唯一临时文件 + 失败清理）、`ENOENT` 冷启动兼容与启动数据/重号校验防线 |
+| **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `ACCEPTED` | `L11` | **已正式结项验收**：完整落地严格领域类型、不可变纯函数、可辨识联合命令分发、泛型集合、深层只读报表、Zod + 原子 JSON 持久化、零依赖 CLI 交互入口与 5 套共 29 条 Vitest 自动化单元测试 |
 | **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `NOT_STARTED` | — | — |
 | **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `NOT_STARTED` | — | — |
 | **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `NOT_STARTED` | — | — |
@@ -49,7 +49,7 @@
 | Phase 1 | `L08` | 泛型不是玄学：从“类型参数”到约束与常用工具类型 | ✅ | ✅ | ✅ | `94/100 (R2)` | `PASSED` |
 | Phase 1 | `L09` | 类型体操的底层原理：条件类型、映射类型与 `infer` 实用边界 | ✅ | ✅ | ✅ | `94/100 (R2)` | `PASSED` |
 | Phase 1 | `L10` | 异步编程与运行时边界：Promise、`async/await` 与 Zod 校验 | ✅ | ✅ | ✅ | `98/100 (R2)` | `PASSED` |
-| Phase 1 | `L11` | 模块化、错误处理与 Vitest 单元测试实战（P1 验收） | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 1 | `L11` | 模块化、错误处理与 Vitest 单元测试实战（P1 验收） | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
 | Phase 2 | `L12` | 浏览器与 React 的第一性原理：UI = f(state) | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 2 | `L13` | 状态心智模型与不可变更新：`useState` 与 `useReducer` | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 2 | `L14` | 副作用真相与自定义 Hook：`useEffect` 何时该用与何时不该用 | ⬜ | ⬜ | ⬜ | — | `TODO` |
@@ -87,6 +87,8 @@
 ## 4. 会话交接日志（Session Handoff Log）
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
+
+- **Session 11（`L11` 交付 · Phase 1 圆满收官 & P1 正式结项验收 `ACCEPTED`）**：完成 `L11` 三件套（`lessons/phase-01-ts-core/L11-modules-error-handling-and-vitest/`）、2 个独立 Demo（`L11-D01` 3 文件 ESM 具名导入导出 + `AppError`/`ConfigStorageError` + `cause` 链 vs `Result` 双轨实验室，`L11-D02` Vitest AAA 8 条边界单测驱动修复 `Date.UTC` 静默滚月、首尾空白与临界等号 Bug 实验室，共 4 组实测 Break-It Lab）、补全 `projects/p1-cli-expense-tracker` CLI 交互入口与单元测试验收（新增 `src/errors/cli-error.ts`、`src/cli/arg-parser.ts`、`src/cli/runner.ts`，瘦身 `src/index.ts` 为 30 行入口，新增 5 套共 29 条 Vitest 单测一次性清偿全部前序边界清单并实测 CLI 交互闭环），并在 `docs/glossary.md` 追加 15 组新术语至累计 175 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 82/100 → 整改全部 `R1-01`~`R1-05` → R2 `PASSED` 96/100），全仓 `verify:all` 23 个包（22 Demo + P1）全绿。下次新会话正式开启 **Phase 2**，直接启动 `L12`（浏览器与 React 的第一性原理：`UI = f(state)`，并初始化实战项目 `projects/p2-habit-dashboard-web`）。
 
 - **Session 10（`L10` 交付 · P1 本地 JSON 原子持久化与 Zod 启动校验防线落地）**：完成 `L10` 三件套（`lessons/phase-01-ts-core/L10-async-promises-and-zod-boundaries/`）、2 个独立 Demo（`L10-D01` 116 行事件循环三层顺序/串行 150ms vs 并发倒序 80ms 保序/`Promise.all` 快速失败 vs `Promise.allSettled` 隔离实验室，`L10-D02` 115 行 `JSON.parse + as` 放行脏数据反例 vs Zod `safeParse` 与 `z.infer` 单一真相源实验室，共 4 组实测 Break-It Lab）、锁定安装 `zod@^3.24.2` 并升级 `projects/p1-cli-expense-tracker`（新增 `src/schemas/expense-schema.ts`、`src/services/ledger-storage.ts`，升级 `src/index.ts` 为 4 阶段异步全链路演练），并在 `docs/glossary.md` 追加 15 组新术语至累计 160 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 82/100 → 整改全部 `R1-01`~`R1-06` → R2 `PASSED` 98/100），全仓 `verify:all` 21 个包（20 Demo + P1）全绿。下次新会话直接启动 `L11`（模块化、错误处理与 Vitest 单元测试实战，补全 P1 CLI 交互入口与单元测试并完成 P1 验收；单测需一并覆盖 `collection.ts` 的 `"__proto__"`/越界空页、`buildLedgerReport` 无支出币种，以及 `ledger-storage.ts` 的 `ENOENT`/损坏 JSON/脏字段/重复 ID/原子写入边界）。
 
