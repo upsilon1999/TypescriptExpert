@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `12 / 42` 课已通过评审（`28.6%`） |
-| **实战项目进度** | `1 / 6` 个项目已验收（`P1` 已 `ACCEPTED`；**`P2` 已正式启航 `IN_PROGRESS`**，完成 L12 静态看板骨架） |
-| **当前所处阶段** | `Phase 2 - 现代前端工程开发与组件架构`（已完成 `L12` 与 `P2` 工程骨架初始化，准备进入 `L13` 交互式状态管理） |
+| **总体课程进度** | `13 / 42` 课已通过评审（`31.0%`） |
+| **实战项目进度** | `1 / 6` 个项目已验收（`P1` 已 `ACCEPTED`；`P2` 持续演进 `IN_PROGRESS`，完成 L13 交互式 `useReducer` 打卡与多维筛选升级） |
+| **当前所处阶段** | `Phase 2 - 现代前端工程开发与组件架构`（已完成 `L13` 与 `P2` 交互式状态升级，准备进入 `L14` 副作用真相与自定义 Hook） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L13`（Step 1：深度分析 — 状态心智模型与不可变更新：`useState` 与 `useReducer`，并为 `projects/p2-habit-dashboard-web` 接入实时点击打卡状态切换与多维筛选）** |
-| **上次会话交接摘要** | 完成 `L12` 三步走全流程、正式启航 **Phase 2 与 P2 实战项目**（独立子 Agent 两轮对抗评审：R1 `REJECTED` 84/100，触发 `B3`/`B8` 及 3 项 Major，`R1-01`~`R1-06` → 全部逐条整改 → R2 `PASSED` 95/100，视角 A 47/50、视角 B 48/50，0 Blocker，0 Major，全部单项 ≥ 9），产出 2 个独立 React 19 Demo（`L12-D01` 109 行命令式 DOM 漏同步撕裂 & 手拼 HTML XSS 风险 vs React `UI = f(state)` 声明式渲染与自动转义，`L12-D02` 106 行 JSX vs `jsx()` 原始 `ReactElement`/`Symbol(react.transitional.element)` 解剖与强类型 `Props`/`ReactNode`/唯一 `key` 实验室，共 4 组实测 Break-It Lab）、正式初始化 `projects/p2-habit-dashboard-web`（Vite 6 + React 19 + TS 5.8 严格模式 + Tailwind CSS v4 静态看板骨架，含 14 个文件与 8 条 Vitest 自动化边界/XSS 单测，`typecheck`/`test`/`vite build` 全部通过），并在 `docs/glossary.md` 追加 17 组新术语（累计 192 项）；全仓 `verify:all` 26 个包（24 Demo + P1 + P2）全部通过。 |
+| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L14`（Step 1：深度分析 — 副作用真相与自定义 Hook：`useEffect` 何时该用与何时不该用，并为 `projects/p2-habit-dashboard-web` 封装 `localStorage` 本地存储同步 Hook 与键盘快捷键 Hook）** |
+| **上次会话交接摘要** | 完成 `L13` 三步走全流程与 `P2` 交互式状态看板升级（独立子 Agent 两轮对抗评审：R1 `REJECTED` 84/100，触发 `B3`/`B8` 及 1 项 Major，`R1-01`~`R1-05` → 全部逐条整改 → R2 `PASSED` 96/100，视角 A 48/50、视角 B 48/50，0 Blocker，0 Major，全部单项 ≥ 9），产出 2 个基于 `jsdom` + React 19 `createRoot`/`act` 的真实状态更新 Demo（`L13-D01` 114 行渲染快照/函数式更新器/`Object.is` 原地修改跳过刷新 vs 不可变拷贝，`L13-D02` 120 行强类型 `useReducer`+`assertNever` 与冗余 `useState` 撕裂 vs 派生状态对照，共 4 组实测 Break-It Lab）、升级 `projects/p2-habit-dashboard-web`（新增 `src/state/habit-reducer.ts`、`src/state/habit-reducer.test.ts`、`src/components/HabitFilterBar.tsx`，升级 `HabitCard`/`DashboardHeader`/`App`/`App.test.tsx`，实现实时打卡/撤销、暂停/恢复与多维组合筛选，17 条 Vitest 单测 + Vite 生产构建全绿），并在 `docs/glossary.md` 追加 16 组新术语（累计 208 项）；全仓 `verify:all` 28 个包（26 Demo + P1 + P2）全部通过。 |
 
 ---
 
@@ -25,7 +25,7 @@
 | 编号 | 项目目录 | 对应阶段 | 当前状态 | 最近更新课号 | 验收说明 |
 | :---: | :--- | :---: | :---: | :---: | :--- |
 | **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `ACCEPTED` | `L11` | **已正式结项验收**：完整落地严格领域类型、不可变纯函数、可辨识联合命令分发、泛型集合、深层只读报表、Zod + 原子 JSON 持久化、零依赖 CLI 交互入口与 5 套共 29 条 Vitest 自动化单元测试 |
-| **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `IN_PROGRESS` | `L12` | 已完成 Vite 6 + React 19 + TS 5.8 + Tailwind CSS v4 静态看板骨架（`types/habit.ts`、`mock-habits.ts`、`DashboardHeader`/`SummaryCard`/`HabitCard`/`App` 与 8 条 Vitest 边界/XSS 单测，`vite build` 通过） |
+| **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `IN_PROGRESS` | `L13` | 已升级为交互式状态看板：落地强类型 `useReducer` + `assertNever`（`habit-reducer.ts`）、`HabitFilterBar`、卡片实时打卡/暂停交互与 17 条 Vitest 单测（6 条 Reducer 纯函数 + 11 条 `App` 静态/XSS/`jsdom` 点击交互），`typecheck`/`test`/`vite build` 全绿 |
 | **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `NOT_STARTED` | — | — |
 | **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `NOT_STARTED` | — | — |
 | **P5** | `projects/p5-teamflow-saas` | Phase 5 (L32–L37) | `NOT_STARTED` | — | — |
@@ -51,7 +51,7 @@
 | Phase 1 | `L10` | 异步编程与运行时边界：Promise、`async/await` 与 Zod 校验 | ✅ | ✅ | ✅ | `98/100 (R2)` | `PASSED` |
 | Phase 1 | `L11` | 模块化、错误处理与 Vitest 单元测试实战（P1 验收） | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
 | Phase 2 | `L12` | 浏览器与 React 的第一性原理：UI = f(state) | ✅ | ✅ | ✅ | `95/100 (R2)` | `PASSED` |
-| Phase 2 | `L13` | 状态心智模型与不可变更新：`useState` 与 `useReducer` | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 2 | `L13` | 状态心智模型与不可变更新：`useState` 与 `useReducer` | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
 | Phase 2 | `L14` | 副作用真相与自定义 Hook：`useEffect` 何时该用与何时不该用 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 2 | `L15` | 企业级组件架构：泛型组件、组合模式与 Context 边界 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 2 | `L16` | 复杂表单工程：React Hook Form + Zod 强类型校验 | ⬜ | ⬜ | ⬜ | — | `TODO` |
@@ -87,6 +87,8 @@
 ## 4. 会话交接日志（Session Handoff Log）
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
+
+- **Session 13（`L13` 交付 · `P2` 交互式 `useReducer` 状态与多维筛选落地）**：完成 `L13` 三件套（`lessons/phase-02-modern-frontend/L13-state-mindset-and-immutable-updates/`）、2 个基于 `jsdom` + React 19 `createRoot`/`act` 的独立 Demo（`L13-D01` 114 行渲染快照/函数式更新器/`Object.is` 原地篡改跳过刷新 vs 不可变更新，`L13-D02` 120 行强类型 `useReducer`+`assertNever` 与冗余 `useState` 撕裂 vs 派生状态，共 4 组实测 Break-It Lab）、升级 `projects/p2-habit-dashboard-web`（新增 `jsdom` 开发依赖、`src/state/habit-reducer.ts`、`src/state/habit-reducer.test.ts`、`src/components/HabitFilterBar.tsx`，升级 `HabitCard`/`DashboardHeader`/`App`/`App.test.tsx`，实现实时打卡/撤销防负、暂停/恢复保留原完成态与分类/状态/关键词多维组合筛选，17 条 Vitest 测试 + Vite 生产构建全绿），并在 `docs/glossary.md` 追加 16 组新术语至累计 208 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 84/100 → 整改全部 `R1-01`~`R1-05` → R2 `PASSED` 96/100），全仓 `verify:all` 28 个包（26 Demo + P1 + P2）全绿。下次新会话直接启动 `L14`（副作用真相与自定义 Hook：`useEffect` 何时该用与何时不该用，为 P2 封装 `localStorage` 本地持久化同步 Hook 与键盘快捷键 Hook，如按 `/` 聚焦 `#habit-search-input`）。
 
 - **Session 12（`L12` 交付 · Phase 2 与 P2 启航）**：完成 `L12` 三件套（`lessons/phase-02-modern-frontend/L12-browser-and-react-first-principles/`）、2 个独立 React 19 Demo（`L12-D01` 109 行命令式 DOM 漏同步撕裂 & 手拼 HTML XSS vs React `UI = f(state)` 声明式渲染与自动转义，`L12-D02` 106 行 JSX vs `jsx()` 原始 `ReactElement`/`Symbol(react.transitional.element)` 解剖与强类型 `Props`/`ReactNode`/唯一 `key` 实验室，共 4 组实测 Break-It Lab）、正式初始化 `projects/p2-habit-dashboard-web`（Vite 6 + React 19 + TS 5.8 严格模式 + Tailwind CSS v4 静态看板骨架，含 14 个文件与 8 条 Vitest 自动化边界/XSS 单测，`typecheck`/`test`/`vite build` 全绿），并在 `docs/glossary.md` 追加 17 组新术语至累计 192 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 84/100 → 整改全部 `R1-01`~`R1-06` → R2 `PASSED` 95/100），全仓 `verify:all` 26 个包（24 Demo + P1 + P2）全绿。下次新会话直接启动 `L13`（状态心智模型与不可变更新：`useState` 与 `useReducer`，为 P2 接入实时点击打卡状态切换与多维筛选，注意 `HabitItem` 在 `L12` 暂用扁平 `status` + `completedToday` 且约定 `paused` 优先，可在 `L13` 结合状态更新规则保持一致）。
 

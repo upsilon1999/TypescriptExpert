@@ -3,6 +3,8 @@ import { HABIT_CATEGORY_LABELS, HABIT_STATUS_LABELS } from "../types/habit";
 
 export interface HabitCardProps {
   readonly habit: HabitItem;
+  readonly onToggleCheckIn?: (habitId: string) => void;
+  readonly onTogglePause?: (habitId: string) => void;
 }
 
 const CATEGORY_BADGE_STYLES: Readonly<Record<HabitCategory, string>> = {
@@ -18,7 +20,14 @@ const STATUS_BADGE_STYLES: Readonly<Record<HabitStatus, string>> = {
   paused: "bg-rose-50 text-rose-700",
 };
 
-export function HabitCard({ habit }: HabitCardProps) {
+export function HabitCard({
+  habit,
+  onToggleCheckIn,
+  onTogglePause,
+}: HabitCardProps) {
+  const isPaused = habit.status === "paused";
+  const isCheckedInToday = !isPaused && habit.completedToday;
+
   const weeklyPercent =
     habit.targetDaysPerWeek <= 0
       ? 0
@@ -78,7 +87,7 @@ export function HabitCard({ habit }: HabitCardProps) {
         >
           <div
             className={`h-full rounded-full ${
-              habit.status === "paused" ? "bg-slate-300" : "bg-indigo-500"
+              isPaused ? "bg-slate-300" : "bg-indigo-500"
             }`}
             style={{ width: `${weeklyPercent}%` }}
           />
@@ -92,17 +101,48 @@ export function HabitCard({ habit }: HabitCardProps) {
           </span>
           <span
             className={
-              habit.status !== "paused" && habit.completedToday
+              isCheckedInToday
                 ? "font-semibold text-emerald-700"
                 : "text-slate-400"
             }
           >
-            {habit.status === "paused"
+            {isPaused
               ? "暂停追踪"
               : habit.completedToday
                 ? "今日已打卡"
                 : "今日待打卡"}
           </span>
+        </div>
+
+        <div className="flex items-center gap-2 pt-2">
+          <button
+            type="button"
+            data-action="toggle-check-in"
+            disabled={isPaused || onToggleCheckIn === undefined}
+            aria-pressed={isCheckedInToday}
+            onClick={() => onToggleCheckIn?.(habit.id)}
+            className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 ${
+              isCheckedInToday
+                ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                : "bg-indigo-600 text-white hover:bg-indigo-700"
+            }`}
+          >
+            {isPaused
+              ? "暂停中不可打卡"
+              : habit.completedToday
+                ? "撤销今日打卡"
+                : "今日打卡"}
+          </button>
+
+          <button
+            type="button"
+            data-action="toggle-pause"
+            disabled={onTogglePause === undefined}
+            onClick={() => onTogglePause?.(habit.id)}
+            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            {isPaused ? "恢复追踪" : "暂停"}
+          </button>
         </div>
       </div>
     </article>
