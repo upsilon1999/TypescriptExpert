@@ -1,10 +1,13 @@
 import type { HabitCategory, HabitItem, HabitStatus } from "../types/habit";
 import { HABIT_CATEGORY_LABELS, HABIT_STATUS_LABELS } from "../types/habit";
+import { Card, CardBody, CardFooter, CardHeader } from "./ui/Card";
 
 export interface HabitCardProps {
   readonly habit: HabitItem;
+  readonly compact?: boolean;
   readonly onToggleCheckIn?: (habitId: string) => void;
   readonly onTogglePause?: (habitId: string) => void;
+  readonly onInspect?: (habitId: string) => void;
 }
 
 const CATEGORY_BADGE_STYLES: Readonly<Record<HabitCategory, string>> = {
@@ -20,34 +23,39 @@ const STATUS_BADGE_STYLES: Readonly<Record<HabitStatus, string>> = {
   paused: "bg-rose-50 text-rose-700",
 };
 
+export function computeWeeklyProgressPercent(habit: HabitItem): number {
+  if (habit.targetDaysPerWeek <= 0) {
+    return 0;
+  }
+  return Math.max(
+    0,
+    Math.min(
+      100,
+      Math.round((habit.completedDaysThisWeek / habit.targetDaysPerWeek) * 100),
+    ),
+  );
+}
+
 export function HabitCard({
   habit,
+  compact = false,
   onToggleCheckIn,
   onTogglePause,
+  onInspect,
 }: HabitCardProps) {
   const isPaused = habit.status === "paused";
   const isCheckedInToday = !isPaused && habit.completedToday;
-
-  const weeklyPercent =
-    habit.targetDaysPerWeek <= 0
-      ? 0
-      : Math.max(
-          0,
-          Math.min(
-            100,
-            Math.round(
-              (habit.completedDaysThisWeek / habit.targetDaysPerWeek) * 100,
-            ),
-          ),
-        );
+  const weeklyPercent = computeWeeklyProgressPercent(habit);
 
   return (
-    <article
-      data-habit-id={habit.id}
-      className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+    <Card
+      as="article"
+      padding={compact ? "compact" : "comfortable"}
+      dataAttributes={{ "data-habit-id": habit.id }}
+      className="flex flex-col justify-between"
     >
-      <div>
-        <div className="flex items-center justify-between gap-2">
+      <CardBody>
+        <CardHeader>
           <span
             className={`rounded-md px-2.5 py-1 text-xs font-medium ${CATEGORY_BADGE_STYLES[habit.category]}`}
           >
@@ -58,17 +66,19 @@ export function HabitCard({
           >
             {HABIT_STATUS_LABELS[habit.status]}
           </span>
-        </div>
+        </CardHeader>
 
-        <h3 className="mt-3 text-lg font-semibold text-slate-900">
+        <h3
+          className={`mt-3 font-semibold text-slate-900 ${compact ? "text-base" : "text-lg"}`}
+        >
           {habit.title}
         </h3>
         <p className="mt-1 text-sm leading-6 text-slate-600">
           {habit.description}
         </p>
-      </div>
+      </CardBody>
 
-      <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
+      <CardFooter className={compact ? "mt-3 space-y-2.5" : "mt-5 space-y-3 pt-4"}>
         <div className="flex items-center justify-between text-xs text-slate-500">
           <span>
             本周进度：{habit.completedDaysThisWeek} / {habit.targetDaysPerWeek}{" "}
@@ -143,8 +153,19 @@ export function HabitCard({
           >
             {isPaused ? "恢复追踪" : "暂停"}
           </button>
+
+          {onInspect !== undefined && (
+            <button
+              type="button"
+              data-action="inspect-habit"
+              onClick={() => onInspect(habit.id)}
+              className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-indigo-600 transition hover:bg-indigo-50"
+            >
+              详情
+            </button>
+          )}
         </div>
-      </div>
-    </article>
+      </CardFooter>
+    </Card>
   );
 }

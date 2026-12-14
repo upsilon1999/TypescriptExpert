@@ -16,6 +16,8 @@ export interface HabitFilterBarProps {
   readonly onStatusChange: (status: HabitFilterStatus) => void;
   readonly onSearchChange: (query: string) => void;
   readonly onResetFilters: () => void;
+  /** 当 Modal 弹窗打开时暂停筛选栏的 "/" 与 "Escape" 快捷键，防止误拉焦点或误清筛选 */
+  readonly disableShortcuts?: boolean;
 }
 
 const CATEGORY_OPTIONS: readonly {
@@ -48,22 +50,25 @@ export function HabitFilterBar({
   onStatusChange,
   onSearchChange,
   onResetFilters,
+  disableShortcuts = false,
 }: HabitFilterBarProps) {
   // 用 useRef 挂载真实 DOM 节点，供快捷键直接调用 .focus() / .blur()
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // 快捷键 1：非输入状态下按 "/" 阻止默认字符输入并一键聚焦搜索框
+  // 快捷键 1：非输入状态下按 "/" 阻止默认字符输入并一键聚焦搜索框（弹窗打开时暂停）
   useKeyboardShortcut({
     key: "/",
+    enabled: !disableShortcuts,
     preventDefault: true,
     onTrigger: () => {
       searchInputRef.current?.focus();
     },
   });
 
-  // 快捷键 2：按 "Escape" 允许在搜索框聚焦时清空筛选并退出焦点
+  // 快捷键 2：按 "Escape" 允许在搜索框聚焦时清空筛选并退出焦点（弹窗打开时暂停）
   useKeyboardShortcut({
     key: "Escape",
+    enabled: !disableShortcuts,
     ignoreWhenTyping: false,
     onTrigger: () => {
       if (hasActiveFilter) {

@@ -2,7 +2,7 @@
 
 - **所属阶段**：Phase 2 — 现代前端工程开发与组件架构（`L12`–`L18`）
 - **包名**：`@ts-expert/p2-habit-dashboard-web`
-- **当前进度**：`L14` 已升级为**支持本地自动持久化与键盘快捷键的交互看板**——封装强类型泛型 Hook `useLocalStorage<T>`（含惰性初始化读盘、自定义类型守卫拦截损坏数据、避重同步写盘、跨标签页 `storage` 同步与一键恢复默认）与 `useKeyboardShortcut`（按 `/` 一键聚焦搜索框、按 `Esc` 清空筛选并失焦，内置输入态与输入法防误触守卫）
+- **当前进度**：`L15` 已升级为**企业级组件架构面板**——在 `src/components/ui/` 下抽离组合式通用 UI 原语（`Card`/`CardHeader`/`CardBody`/`CardFooter`、`Modal` 无障碍弹窗）与零 `any` 强类型泛型组件（`Select<T>` 白名单下拉框、`DataTable<T>` 语义化表格），并在 `src/context/` 落地读写拆包的低频界面偏好 `DashboardPreferencesContext`（卡片/表格双视图与舒适/紧凑密度切换，完整保持与 `L12`–`L14` 的持久化及快捷键契约兼容）
 
 ---
 
@@ -11,7 +11,7 @@
 - **构建工具**：Vite 6 + `@vitejs/plugin-react`
 - **前端框架**：React 19 + 严格模式 TypeScript 5.8（完整继承仓库根 `tsconfig.base.json` 严格检查）
 - **样式方案**：Tailwind CSS v4（`@tailwindcss/vite` 官方插件）
-- **测试框架**：Vitest 3 + `jsdom`（`L14` 覆盖 Reducer 纯函数单测、自定义 Hook 边界单测与 `createRoot`+`act` 端到端交互测试，`L18` 进一步升级为 Testing Library 用户行为组件测试）
+- **测试框架**：Vitest 3 + `jsdom`（`L15` 覆盖 Reducer 纯函数、自定义 Hook、通用 UI 原语、Context 拆包性能边界与 `App` 集成测试，`L18` 进一步升级为 Testing Library 用户行为组件测试）
 
 ---
 
@@ -35,7 +35,7 @@ pnpm --filter @ts-expert/p2-habit-dashboard-web run build
 
 ---
 
-## 3. 目录结构（截至 `L14`）
+## 3. 目录结构（截至 `L15`）
 
 ```text
 projects/p2-habit-dashboard-web/
@@ -46,8 +46,8 @@ projects/p2-habit-dashboard-web/
 └── src/
     ├── index.css                     # Tailwind CSS v4 样式入口
     ├── main.tsx                      # 浏览器 #root 挂载入口（含显式判空与 <StrictMode>）
-    ├── App.tsx                       # 根组件（useLocalStorage + habitBoardReducer 单一真相源）
-    ├── App.test.tsx                  # L12 静态/XSS + L13 交互 + L14 持久化与快捷键集成测试
+    ├── App.tsx                       # 根组件（PreferencesProvider + 卡片/表格双视图 + 详情弹窗）
+    ├── App.test.tsx                  # L12–L15 全链路回归与集成测试
     ├── types/
     │   └── habit.ts                  # 领域强类型契约与中文标签字典
     ├── data/
@@ -61,11 +61,20 @@ projects/p2-habit-dashboard-web/
     │   ├── use-local-storage.test.tsx# useLocalStorage 边界、损坏 JSON 与清理单元测试
     │   ├── use-keyboard-shortcut.ts  # 键盘快捷键同步 Hook（含防误触与清理机制）
     │   └── use-keyboard-shortcut.test.tsx # useKeyboardShortcut 输入态、isComposing 与清理单测
+    ├── context/
+    │   ├── DashboardPreferencesContext.tsx      # 读写拆包的低频 UI 偏好 Context 与哨兵 Hook
+    │   └── DashboardPreferencesContext.test.tsx # Context 拆包零多余重渲染与 Provider 缺失测试
     └── components/
-        ├── DashboardHeader.tsx       # 顶部标题与今日进度条组件
-        ├── SummaryCard.tsx           # KPI 统计指标卡片组件
-        ├── HabitFilterBar.tsx        # 多维筛选栏（含 useRef + "/" 与 "Esc" 快捷键）
-        └── HabitCard.tsx             # 单条习惯卡片（含打卡/撤销打卡与暂停/恢复交互按钮）
+        ├── ui/
+        │   ├── Card.tsx              # 组合式通用卡片原语（Card / Header / Body / Footer）
+        │   ├── Select.tsx            # 强类型泛型下拉选择原语（白名单收窄，零 as 强转）
+        │   ├── Modal.tsx             # 组合式无障碍弹窗原语（useId + 遮罩/Esc 关闭）
+        │   ├── DataTable.tsx         # 强类型泛型数据表格原语（DataTable<T>）
+        │   └── ui-primitives.test.tsx# 4 套通用 UI 原语边界与无障碍单元测试
+        ├── DashboardHeader.tsx       # 顶部标题、进度条与右侧 actions 组合插槽
+        ├── SummaryCard.tsx           # 基于 ui/Card 的 KPI 统计卡片（支持紧凑态与 footer 插槽）
+        ├── HabitFilterBar.tsx        # 多维筛选栏（弹窗打开时自动暂停 "/" 与 "Esc" 快捷键防冲突）
+        └── HabitCard.tsx             # 基于 ui/Card 的习惯卡片（支持紧凑态与详情预览触发）
 ```
 
 ---
@@ -75,7 +84,7 @@ projects/p2-habit-dashboard-web/
 - [x] **`L12`**：初始化 Vite + React 19 + Tailwind CSS v4 工程与静态看板骨架（`UI = f(state)` + 强类型 Props）
 - [x] **`L13`**：接入 `useState` / `useReducer` 实现实时点击打卡、暂停恢复与多维筛选
 - [x] **`L14`**：封装 `localStorage` 持久化同步 Hook 与键盘快捷键 Hook
-- [ ] **`L15`**：抽离通用 UI 原语（Modal、Card、Select、泛型表格）与 Context 边界
+- [x] **`L15`**：抽离通用 UI 原语（`Card`、`Select<T>`、`Modal`、`DataTable<T>`）与拆包 `Context` 边界
 - [ ] **`L16`**：使用 React Hook Form + Zod 实现创建/编辑习惯的复杂配置表单
 - [ ] **`L17`**：引入 React Router v7 多视图路由与 TanStack Query 服务端异步状态缓存
 - [ ] **`L18`**：补全 Testing Library 用户行为组件测试与数据可视化统计页，完成 P2 结项验收

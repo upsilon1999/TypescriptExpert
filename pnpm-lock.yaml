@@ -189,6 +189,50 @@ importers:
         specifier: ^26.0.0
         version: 26.1.0
 
+  demos/L15-D01-generic-data-table:
+    dependencies:
+      react:
+        specifier: ^19.1.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.1.0
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/jsdom':
+        specifier: ^21.1.7
+        version: 21.1.7
+      '@types/react':
+        specifier: ^19.1.0
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.1.0
+        version: 19.3.0(@types/react@19.3.3)
+      jsdom:
+        specifier: ^26.0.0
+        version: 26.1.0
+
+  demos/L15-D02-context-split-and-rerender:
+    dependencies:
+      react:
+        specifier: ^19.1.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.1.0
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/jsdom':
+        specifier: ^21.1.7
+        version: 21.1.7
+      '@types/react':
+        specifier: ^19.1.0
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.1.0
+        version: 19.3.0(@types/react@19.3.3)
+      jsdom:
+        specifier: ^26.0.0
+        version: 26.1.0
+
   projects/p1-cli-expense-tracker:
     dependencies:
       zod:

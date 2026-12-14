@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+import { Card } from "./ui/Card";
+
 export type SummaryAccent = "indigo" | "emerald" | "amber" | "slate";
 
 export interface SummaryCardProps {
@@ -5,6 +8,8 @@ export interface SummaryCardProps {
   readonly value: string;
   readonly hint: string;
   readonly accent?: SummaryAccent;
+  readonly compact?: boolean;
+  readonly footer?: ReactNode;
 }
 
 const ACCENT_STYLES: Readonly<Record<SummaryAccent, string>> = {
@@ -19,14 +24,27 @@ export function SummaryCard({
   value,
   hint,
   accent = "slate",
+  compact = false,
+  footer,
 }: SummaryCardProps) {
   return (
-    <article
-      className={`rounded-xl border border-slate-200 border-t-4 bg-white p-5 shadow-xs ${ACCENT_STYLES[accent]}`}
+    <Card
+      as="article"
+      padding={compact ? "compact" : "comfortable"}
+      className={`border-t-4 ${ACCENT_STYLES[accent]}`}
     >
       <p className="text-sm font-medium text-slate-500">{label}</p>
-      <p className="mt-2 text-3xl font-bold tracking-tight">{value}</p>
+      <p
+        className={`mt-2 font-bold tracking-tight ${compact ? "text-2xl" : "text-3xl"}`}
+      >
+        {value}
+      </p>
       <p className="mt-2 text-xs text-slate-500">{hint}</p>
-    </article>
+      {footer !== undefined && (
+        <div className="mt-3 border-t border-slate-100 pt-2 text-xs text-slate-500">
+          {footer}
+        </div>
+      )}
+    </Card>
   );
 }

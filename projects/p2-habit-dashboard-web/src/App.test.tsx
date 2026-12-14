@@ -447,3 +447,135 @@ describe("P2 习惯追踪面板 — L14 本地存储持久化与键盘快捷键�
     expect(document.activeElement).not.toBe(searchInput);
   });
 });
+
+describe("P2 习惯追踪面板 — L15 企业级组件架构（视图切换 / 密度 / 详情弹窗）集成测试", () => {
+  let container: HTMLDivElement;
+  let root: ReturnType<typeof createRoot>;
+
+  beforeEach(() => {
+    Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+    window.localStorage.clear();
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+    window.localStorage.clear();
+  });
+
+  it("点击“表格视图”应切换至泛型 DataTable<HabitItem>，且表内打卡实时联动顶部完成率（50% -> 75%）", () => {
+    act(() => {
+      root.render(<App />);
+    });
+
+    const tableModeBtn = getRequiredElement<HTMLButtonElement>(
+      container,
+      '[data-view-mode="table"]',
+    );
+    act(() => {
+      tableModeBtn.click();
+    });
+
+    expect(container.querySelector("table")).not.toBeNull();
+    expect(container.querySelectorAll("tbody tr").length).toBe(5);
+
+    const deepWorkTableCheckIn = getRequiredElement<HTMLButtonElement>(
+      container,
+      'tr[data-row-key="habit-deep-work"] [data-action="toggle-check-in"]',
+    );
+    act(() => {
+      deepWorkTableCheckIn.click();
+    });
+
+    expect(container.textContent).toContain("75%");
+    expect(deepWorkTableCheckIn.textContent).toBe("撤销打卡");
+  });
+
+  it("通过泛型 Select 切换布局密度应同步更新根节点 data-layout-density 状态", () => {
+    act(() => {
+      root.render(<App />);
+    });
+
+    const wrapper = getRequiredElement<HTMLDivElement>(
+      container,
+      "[data-layout-density]",
+    );
+    expect(wrapper.getAttribute("data-layout-density")).toBe("comfortable");
+
+    const densitySelect = getRequiredElement<HTMLSelectElement>(
+      container,
+      "#dashboard-density-select",
+    );
+    act(() => {
+      densitySelect.value = "compact";
+      densitySelect.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    expect(wrapper.getAttribute("data-layout-density")).toBe("compact");
+  });
+
+  it("点击“详情”应打开 Modal 并支持弹窗内实时打卡；弹窗打开期间按 Escape 只关弹窗不误清激活筛选", () => {
+    act(() => {
+      root.render(<App />);
+    });
+
+    // 1. 先输入搜索关键词筛出 1 项活跃习惯
+    const searchInput = getRequiredElement<HTMLInputElement>(
+      container,
+      "#habit-search-input",
+    );
+    act(() => {
+      setControlledInputValue(searchInput, "番茄钟");
+    });
+    expect(container.querySelectorAll("article[data-habit-id]").length).toBe(1);
+
+    // 2. 点击卡片上的“详情”打开组合式 Modal
+    const inspectBtn = getRequiredElement<HTMLButtonElement>(
+      container,
+      '[data-habit-id="habit-deep-work"] [data-action="inspect-habit"]',
+    );
+    act(() => {
+      inspectBtn.click();
+    });
+
+    const dialog = getRequiredElement<HTMLDivElement>(
+      container,
+      '[role="dialog"]',
+    );
+    expect(dialog.textContent).toContain("番茄钟深度专注 2 组");
+
+    // 3. 在弹窗内点击“立即打卡”，派生弹窗状态与看板完成率同步更新
+    const modalCheckInBtn = getRequiredElement<HTMLButtonElement>(
+      dialog,
+      '[data-action="modal-toggle-check-in"]',
+    );
+    act(() => {
+      modalCheckInBtn.click();
+    });
+    expect(modalCheckInBtn.textContent).toBe("撤销今日打卡");
+    expect(container.textContent).toContain("75%");
+
+    // 4. 弹窗打开期间按 "/" 不应把焦点拉回背景遮罩后的搜索框
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "/", bubbles: true, cancelable: true }),
+      );
+    });
+    expect(document.activeElement).not.toBe(searchInput);
+
+    // 5. 按下 Escape：应仅关闭 Modal，不得误清空刚才的“番茄钟”筛选条件
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(searchInput.value).toBe("番茄钟");
+    expect(container.querySelectorAll("article[data-habit-id]").length).toBe(1);
+  });
+});
