@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { useKeyboardShortcut } from "../hooks/use-keyboard-shortcut";
 import type {
   HabitFilterCategory,
   HabitFilterState,
@@ -47,6 +49,32 @@ export function HabitFilterBar({
   onSearchChange,
   onResetFilters,
 }: HabitFilterBarProps) {
+  // 用 useRef 挂载真实 DOM 节点，供快捷键直接调用 .focus() / .blur()
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  // 快捷键 1：非输入状态下按 "/" 阻止默认字符输入并一键聚焦搜索框
+  useKeyboardShortcut({
+    key: "/",
+    preventDefault: true,
+    onTrigger: () => {
+      searchInputRef.current?.focus();
+    },
+  });
+
+  // 快捷键 2：按 "Escape" 允许在搜索框聚焦时清空筛选并退出焦点
+  useKeyboardShortcut({
+    key: "Escape",
+    ignoreWhenTyping: false,
+    onTrigger: () => {
+      if (hasActiveFilter) {
+        onResetFilters();
+      }
+      if (document.activeElement === searchInputRef.current) {
+        searchInputRef.current?.blur();
+      }
+    },
+  });
+
   return (
     <section
       aria-label="多维筛选工具栏"
@@ -61,13 +89,27 @@ export function HabitFilterBar({
             关键词搜索
           </label>
           <input
+            ref={searchInputRef}
             id="habit-search-input"
             type="search"
             value={filters.searchQuery}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="输入习惯标题或说明（如：TypeScript、晨跑）"
+            placeholder="输入习惯标题或说明（按 / 快速聚焦，Esc 重置）"
             className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
           />
+          <span
+            className="hidden shrink-0 items-center gap-1 text-xs text-slate-400 lg:inline-flex"
+            aria-hidden="true"
+          >
+            <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
+              /
+            </kbd>
+            聚焦 ·
+            <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-600">
+              Esc
+            </kbd>
+            重置
+          </span>
         </div>
 
         <div className="flex items-center justify-between gap-3 sm:justify-end">

@@ -19,13 +19,13 @@ export function DashboardHeader({
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-            Phase 2 · P2 交互式状态看板（L13）
+            Phase 2 · P2 本地持久化与快捷键看板（L14）
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
             {appName}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            数据快照日期：{snapshotDate} · 单向数据流 + 不可变状态更新
+            数据快照日期：{snapshotDate} · 本地自动持久化 + 键盘快捷键同步
           </p>
         </div>
 

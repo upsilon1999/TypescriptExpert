@@ -6,9 +6,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 import { HabitCard } from "./components/HabitCard";
 import { computeDashboardSummary, INITIAL_HABITS } from "./data/mock-habits";
+import { HABIT_BOARD_STORAGE_KEY } from "./state/habit-storage-guard";
 import type { HabitItem } from "./types/habit";
 
 describe("P2 习惯追踪面板 — L12 静态渲染与边界防线回归", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
   it("computeDashboardSummary 应准确计算默认快照的活跃完成率与最长连胜", () => {
     const summary = computeDashboardSummary(INITIAL_HABITS);
 
@@ -212,6 +216,7 @@ describe("P2 习惯追踪面板 — L13 实时打卡与多维筛选交互测试"
 
   beforeEach(() => {
     Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+    window.localStorage.clear();
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -222,6 +227,7 @@ describe("P2 习惯追踪面板 — L13 实时打卡与多维筛选交互测试"
       root.unmount();
     });
     container.remove();
+    window.localStorage.clear();
   });
 
   it("点击进行中习惯的“今日打卡”按钮应实时联动顶部进度、完成率（50% -> 75%）与按钮状态", () => {
@@ -322,5 +328,122 @@ describe("P2 习惯追踪面板 — L13 实时打卡与多维筛选交互测试"
     });
     expect(container.querySelectorAll("article[data-habit-id]").length).toBe(5);
     expect(searchInput.value).toBe("");
+  });
+});
+
+describe("P2 习惯追踪面板 — L14 本地存储持久化与键盘快捷键集成测试", () => {
+  let container: HTMLDivElement;
+  let root: ReturnType<typeof createRoot>;
+
+  beforeEach(() => {
+    Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+    window.localStorage.clear();
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+    window.localStorage.clear();
+  });
+
+  it("打卡进度应自动持久化至 localStorage，模拟刷新重新挂载后保持 75%，点击“恢复默认数据”后还原 50%", () => {
+    // Arrange & Act 1：首次挂载并打卡“番茄钟深度专注 2 组”（50% -> 75%）
+    act(() => {
+      root.render(<App />);
+    });
+    const deepWorkBtn = getRequiredElement<HTMLButtonElement>(
+      container,
+      '[data-habit-id="habit-deep-work"] [data-action="toggle-check-in"]',
+    );
+    act(() => {
+      deepWorkBtn.click();
+    });
+    expect(container.textContent).toContain("75%");
+    expect(window.localStorage.getItem(HABIT_BOARD_STORAGE_KEY)).not.toBeNull();
+
+    // Act 2：卸载并重新挂载（模拟浏览器按 F5 刷新页面）
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    act(() => {
+      root.render(<App />);
+    });
+
+    // Assert 2：刷新后依然保持 75% 与“撤销今日打卡”状态
+    expect(container.textContent).toContain("75%");
+    const restoredBtn = getRequiredElement<HTMLButtonElement>(
+      container,
+      '[data-habit-id="habit-deep-work"] [data-action="toggle-check-in"]',
+    );
+    expect(restoredBtn.textContent).toBe("撤销今日打卡");
+
+    // Act 3：点击“恢复默认数据”清除存档并回到 50%
+    const resetStorageBtn = getRequiredElement<HTMLButtonElement>(
+      container,
+      '[data-action="reset-storage"]',
+    );
+    act(() => {
+      resetStorageBtn.click();
+    });
+    expect(container.textContent).toContain("50%");
+    expect(window.localStorage.getItem(HABIT_BOARD_STORAGE_KEY)).toBeNull();
+  });
+
+  it("当 localStorage 遭到损坏或篡改时，App 应展示温和告警横幅并降级渲染默认 5 张卡片不白屏", () => {
+    window.localStorage.setItem(HABIT_BOARD_STORAGE_KEY, '{"habits":"corrupted"}');
+
+    act(() => {
+      root.render(<App />);
+    });
+
+    const alertBanner = getRequiredElement<HTMLDivElement>(
+      container,
+      '[data-storage-error="true"]',
+    );
+    expect(alertBanner.textContent).toContain("检测到本地存档结构不兼容或已损坏");
+    expect(container.querySelectorAll("article[data-habit-id]").length).toBe(5);
+  });
+
+  it("按 '/' 快捷键应一键聚焦 #habit-search-input，按 Escape 应一键清空激活筛选并退出焦点", () => {
+    act(() => {
+      root.render(<App />);
+    });
+    const searchInput = getRequiredElement<HTMLInputElement>(
+      container,
+      "#habit-search-input",
+    );
+
+    // Act 1：按 "/" 聚焦搜索框
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "/",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    expect(document.activeElement).toBe(searchInput);
+
+    // Act 2：输入关键词筛选出 1 项，再按 Escape 清空并失焦
+    act(() => {
+      setControlledInputValue(searchInput, "晨跑");
+    });
+    expect(container.querySelectorAll("article[data-habit-id]").length).toBe(1);
+
+    act(() => {
+      searchInput.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+    expect(searchInput.value).toBe("");
+    expect(container.querySelectorAll("article[data-habit-id]").length).toBe(5);
+    expect(document.activeElement).not.toBe(searchInput);
   });
 });

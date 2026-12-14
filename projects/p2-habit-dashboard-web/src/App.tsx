@@ -1,4 +1,4 @@
-import { useReducer } from "react";
+import { useCallback } from "react";
 import { DashboardHeader } from "./components/DashboardHeader";
 import { HabitCard } from "./components/HabitCard";
 import { HabitFilterBar } from "./components/HabitFilterBar";
@@ -8,30 +8,56 @@ import {
   INITIAL_HABITS,
   SNAPSHOT_DATE,
 } from "./data/mock-habits";
+import { useLocalStorage } from "./hooks/use-local-storage";
 import {
   createInitialBoardState,
   habitBoardReducer,
   hasActiveFilters,
   selectFilteredHabits,
+  type HabitBoardAction,
 } from "./state/habit-reducer";
+import {
+  HABIT_BOARD_STORAGE_KEY,
+  isHabitBoardState,
+} from "./state/habit-storage-guard";
 import type { HabitItem } from "./types/habit";
 
 export interface AppProps {
   readonly habits?: readonly HabitItem[];
   readonly snapshotDate?: string;
+  /** 本地持久化键名；传 null 时禁用 localStorage，便于静态预览或测试隔离 */
+  readonly storageKey?: string | null;
 }
 
 export function App({
-  habits = INITIAL_HABITS,
+  habits,
   snapshotDate = SNAPSHOT_DATE,
+  storageKey,
 }: AppProps) {
-  const [boardState, dispatch] = useReducer(
-    habitBoardReducer,
-    habits,
-    createInitialBoardState,
+  const initialHabits = habits ?? INITIAL_HABITS;
+  // 若外部显式传入自定义 habits 快照且未指定 storageKey，则默认不读旧存档，避免覆盖传入快照
+  const resolvedStorageKey =
+    storageKey !== undefined
+      ? storageKey
+      : habits === undefined
+        ? HABIT_BOARD_STORAGE_KEY
+        : null;
+
+  const [boardState, setBoardState, storage] = useLocalStorage(
+    resolvedStorageKey,
+    () => createInitialBoardState(initialHabits),
+    isHabitBoardState,
   );
 
-  // 严格遵守“单一真相源 + 派生状态”原则：渲染期直接纯函数算出统计与筛选列表
+  // 复用 L13 纯函数 Reducer 作为唯一状态更新入口，保持单一真相源与零冗余状态
+  const dispatch = useCallback(
+    (action: HabitBoardAction): void => {
+      setBoardState((prev) => habitBoardReducer(prev, action));
+    },
+    [setBoardState],
+  );
+
+  // 渲染期直接纯函数派生统计指标与可见列表，严禁滥用 useEffect 同步衍生状态
   const summary = computeDashboardSummary(boardState.habits);
   const filteredHabits = selectFilteredHabits(
     boardState.habits,
@@ -49,6 +75,23 @@ export function App({
       />
 
       <main className="mx-auto max-w-5xl space-y-8 px-6 py-8">
+        {storage.error !== null && (
+          <div
+            role="alert"
+            data-storage-error="true"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
+            <span>{storage.error}</span>
+            <button
+              type="button"
+              onClick={storage.reset}
+              className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-amber-700"
+            >
+              重新初始化本地存档
+            </button>
+          </div>
+        )}
+
         <section aria-label="核心统计概览">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <SummaryCard
@@ -96,13 +139,27 @@ export function App({
         />
 
         <section aria-label="习惯卡片列表">
-          <div className="mb-4 flex items-baseline justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-slate-900">
               我的习惯清单
             </h2>
-            <span className="text-xs text-slate-500">
-              点击卡片按钮可实时打卡或暂停 · 数据持久化将在 L14 接入
-            </span>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-slate-500">
+                {resolvedStorageKey !== null
+                  ? "已开启本地自动保存（刷新不丢失）· 按 / 聚焦搜索"
+                  : "当前为只读快照预览模式"}
+              </span>
+              {resolvedStorageKey !== null && (
+                <button
+                  type="button"
+                  data-action="reset-storage"
+                  onClick={storage.reset}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100"
+                >
+                  恢复默认数据
+                </button>
+              )}
+            </div>
           </div>
 
           {boardState.habits.length === 0 ? (

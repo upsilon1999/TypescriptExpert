@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `13 / 42` 课已通过评审（`31.0%`） |
-| **实战项目进度** | `1 / 6` 个项目已验收（`P1` 已 `ACCEPTED`；`P2` 持续演进 `IN_PROGRESS`，完成 L13 交互式 `useReducer` 打卡与多维筛选升级） |
-| **当前所处阶段** | `Phase 2 - 现代前端工程开发与组件架构`（已完成 `L13` 与 `P2` 交互式状态升级，准备进入 `L14` 副作用真相与自定义 Hook） |
+| **总体课程进度** | `14 / 42` 课已通过评审（`33.3%`） |
+| **实战项目进度** | `1 / 6` 个项目已验收（`P1` 已 `ACCEPTED`；`P2` 持续演进 `IN_PROGRESS`，完成 L14 本地持久化同步与键盘快捷键升级） |
+| **当前所处阶段** | `Phase 2 - 现代前端工程开发与组件架构`（已完成 `L14` 与 `P2` 自定义 Hook 升级，准备进入 `L15` 企业级组件架构） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L14`（Step 1：深度分析 — 副作用真相与自定义 Hook：`useEffect` 何时该用与何时不该用，并为 `projects/p2-habit-dashboard-web` 封装 `localStorage` 本地存储同步 Hook 与键盘快捷键 Hook）** |
-| **上次会话交接摘要** | 完成 `L13` 三步走全流程与 `P2` 交互式状态看板升级（独立子 Agent 两轮对抗评审：R1 `REJECTED` 84/100，触发 `B3`/`B8` 及 1 项 Major，`R1-01`~`R1-05` → 全部逐条整改 → R2 `PASSED` 96/100，视角 A 48/50、视角 B 48/50，0 Blocker，0 Major，全部单项 ≥ 9），产出 2 个基于 `jsdom` + React 19 `createRoot`/`act` 的真实状态更新 Demo（`L13-D01` 114 行渲染快照/函数式更新器/`Object.is` 原地修改跳过刷新 vs 不可变拷贝，`L13-D02` 120 行强类型 `useReducer`+`assertNever` 与冗余 `useState` 撕裂 vs 派生状态对照，共 4 组实测 Break-It Lab）、升级 `projects/p2-habit-dashboard-web`（新增 `src/state/habit-reducer.ts`、`src/state/habit-reducer.test.ts`、`src/components/HabitFilterBar.tsx`，升级 `HabitCard`/`DashboardHeader`/`App`/`App.test.tsx`，实现实时打卡/撤销、暂停/恢复与多维组合筛选，17 条 Vitest 单测 + Vite 生产构建全绿），并在 `docs/glossary.md` 追加 16 组新术语（累计 208 项）；全仓 `verify:all` 28 个包（26 Demo + P1 + P2）全部通过。 |
+| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L15`（Step 1：深度分析 — 企业级组件架构：泛型组件、组合模式与 Context 边界，并抽离 `projects/p2-habit-dashboard-web` 的通用 UI 原语组件与 Context 边界）** |
+| **上次会话交接摘要** | 完成 `L14` 三步走全流程与 `P2` 自定义 Hook 升级（独立子 Agent 两轮对抗评审：R1 `REJECTED` 78/100，触发 `B3`/`B4`/`B6`/`B8`，`R1-01`~`R1-09` → 全部逐条彻底整改 → R2 `PASSED` 94/100，视角 A 47/50、视角 B 47/50，0 Blocker，0 Major，全部单项 ≥ 9），产出 2 个 100% 确定性 React 19 Demo（`L14-D01` 115 行陈旧闭包与监听器泄漏对照，`L14-D02` 116 行防抖 + `AbortController` + `cancelled` 竞态取消泛型 Hook，共 4 组实测 Break-It Lab）、升级 `projects/p2-habit-dashboard-web`（新增 `habit-storage-guard.ts`、`use-local-storage.ts`、`use-local-storage.test.tsx`、`use-keyboard-shortcut.ts`、`use-keyboard-shortcut.test.tsx`，升级 `HabitFilterBar`/`DashboardHeader`/`App`/`App.test.tsx`/`README.md`，支持 `localStorage` 强守卫自动持久化、动态切 `key` 隔离防跨键污染、跨标签页 `storage` 同步与 `/`、`Esc` 快捷键，4 套共 30 条 Vitest 单测 + Vite 生产构建全绿），并在 `docs/glossary.md` 追加 14 组新术语（累计 222 项）；全仓 `verify:all` 30 个包（28 Demo + P1 + P2）全部通过。 |
 
 ---
 
@@ -25,7 +25,7 @@
 | 编号 | 项目目录 | 对应阶段 | 当前状态 | 最近更新课号 | 验收说明 |
 | :---: | :--- | :---: | :---: | :---: | :--- |
 | **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `ACCEPTED` | `L11` | **已正式结项验收**：完整落地严格领域类型、不可变纯函数、可辨识联合命令分发、泛型集合、深层只读报表、Zod + 原子 JSON 持久化、零依赖 CLI 交互入口与 5 套共 29 条 Vitest 自动化单元测试 |
-| **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `IN_PROGRESS` | `L13` | 已升级为交互式状态看板：落地强类型 `useReducer` + `assertNever`（`habit-reducer.ts`）、`HabitFilterBar`、卡片实时打卡/暂停交互与 17 条 Vitest 单测（6 条 Reducer 纯函数 + 11 条 `App` 静态/XSS/`jsdom` 点击交互），`typecheck`/`test`/`vite build` 全绿 |
+| **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `IN_PROGRESS` | `L14` | 已升级为本地持久化与快捷键看板：落地 `habit-storage-guard.ts` 运行时守卫、泛型 `useLocalStorage<T>`（含惰性读盘、动态切 `key` 隔离、跨标签同步与异常降级）及 `useKeyboardShortcut`（`/` 聚焦、`Esc` 重置失焦），4 套共 30 条 Vitest 单测 + `typecheck`/`vite build` 全绿 |
 | **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `NOT_STARTED` | — | — |
 | **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `NOT_STARTED` | — | — |
 | **P5** | `projects/p5-teamflow-saas` | Phase 5 (L32–L37) | `NOT_STARTED` | — | — |
@@ -52,7 +52,7 @@
 | Phase 1 | `L11` | 模块化、错误处理与 Vitest 单元测试实战（P1 验收） | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
 | Phase 2 | `L12` | 浏览器与 React 的第一性原理：UI = f(state) | ✅ | ✅ | ✅ | `95/100 (R2)` | `PASSED` |
 | Phase 2 | `L13` | 状态心智模型与不可变更新：`useState` 与 `useReducer` | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
-| Phase 2 | `L14` | 副作用真相与自定义 Hook：`useEffect` 何时该用与何时不该用 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 2 | `L14` | 副作用真相与自定义 Hook：`useEffect` 何时该用与何时不该用 | ✅ | ✅ | ✅ | `94/100 (R2)` | `PASSED` |
 | Phase 2 | `L15` | 企业级组件架构：泛型组件、组合模式与 Context 边界 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 2 | `L16` | 复杂表单工程：React Hook Form + Zod 强类型校验 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 2 | `L17` | 路由架构与服务端状态：React Router v7 + TanStack Query | ⬜ | ⬜ | ⬜ | — | `TODO` |
@@ -87,6 +87,8 @@
 ## 4. 会话交接日志（Session Handoff Log）
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
+
+- **Session 14（`L14` 交付 · `P2` 本地持久化与键盘快捷键自定义 Hook 落地）**：完成 `L14` 三件套（`lessons/phase-02-modern-frontend/L14-effects-and-custom-hooks/`）、2 个基于 `jsdom` + React 19 `createRoot`/`act` 的 100% 确定性独立 Demo（`L14-D01` 115 行漏写依赖陈旧闭包与漏写清理监听器泄漏对照，`L14-D02` 116 行无取消竞态覆盖 vs 防抖 + `AbortController` + `cancelled` 泛型 Hook `useDebouncedSearch<T>`，共 4 组实测 Break-It Lab）、升级 `projects/p2-habit-dashboard-web`（新增 `src/state/habit-storage-guard.ts`、`src/hooks/use-local-storage.ts`、`src/hooks/use-local-storage.test.tsx`、`src/hooks/use-keyboard-shortcut.ts`、`src/hooks/use-keyboard-shortcut.test.tsx`，升级 `HabitFilterBar`/`DashboardHeader`/`App`/`App.test.tsx`/`README.md`，复用 `habitBoardReducer` 保持单一真相源，实现强守卫 `localStorage` 自动保存与恢复、动态切换 `key` 防跨键污染、跨标签 `storage` 同步及 `/`、`Esc` 快捷键，4 套共 30 条 Vitest 单测 + Vite 生产构建全绿），并在 `docs/glossary.md` 追加 14 组新术语至累计 222 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 78/100 → 整改全部 `R1-01`~`R1-09` → R2 `PASSED` 94/100），全仓 `verify:all` 30 个包（28 Demo + P1 + P2）全绿。下次新会话直接启动 `L15`（企业级组件架构：泛型组件、组合模式与 Context 边界，抽离 P2 通用 UI 原语并构建泛型表格/Context 拆包 Demo）。
 
 - **Session 13（`L13` 交付 · `P2` 交互式 `useReducer` 状态与多维筛选落地）**：完成 `L13` 三件套（`lessons/phase-02-modern-frontend/L13-state-mindset-and-immutable-updates/`）、2 个基于 `jsdom` + React 19 `createRoot`/`act` 的独立 Demo（`L13-D01` 114 行渲染快照/函数式更新器/`Object.is` 原地篡改跳过刷新 vs 不可变更新，`L13-D02` 120 行强类型 `useReducer`+`assertNever` 与冗余 `useState` 撕裂 vs 派生状态，共 4 组实测 Break-It Lab）、升级 `projects/p2-habit-dashboard-web`（新增 `jsdom` 开发依赖、`src/state/habit-reducer.ts`、`src/state/habit-reducer.test.ts`、`src/components/HabitFilterBar.tsx`，升级 `HabitCard`/`DashboardHeader`/`App`/`App.test.tsx`，实现实时打卡/撤销防负、暂停/恢复保留原完成态与分类/状态/关键词多维组合筛选，17 条 Vitest 测试 + Vite 生产构建全绿），并在 `docs/glossary.md` 追加 16 组新术语至累计 208 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 84/100 → 整改全部 `R1-01`~`R1-05` → R2 `PASSED` 96/100），全仓 `verify:all` 28 个包（26 Demo + P1 + P2）全绿。下次新会话直接启动 `L14`（副作用真相与自定义 Hook：`useEffect` 何时该用与何时不该用，为 P2 封装 `localStorage` 本地持久化同步 Hook 与键盘快捷键 Hook，如按 `/` 聚焦 `#habit-search-input`）。
 
