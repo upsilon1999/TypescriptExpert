@@ -10,6 +10,6 @@ if (rootElement === null) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <App />
+    <App delayMs={80} />
   </StrictMode>,
 );

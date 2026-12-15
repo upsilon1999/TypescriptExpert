@@ -1,96 +1,80 @@
-# P2 实战项目：习惯追踪与数据可视化 Web 面板 (`p2-habit-dashboard-web`)
+# 实战项目 P2：`HabitFlow` 习惯追踪与数据可视化 Web 面板
 
-- **所属阶段**：Phase 2 — 现代前端工程开发与组件架构（`L12`–`L18`）
+- **对应阶段**：Phase 2（`L12` – `L18`）
 - **包名**：`@ts-expert/p2-habit-dashboard-web`
-- **当前进度**：`L16` 已升级为**可完整新建与编辑习惯的复杂表单面板**——引入 `React Hook Form + @hookform/resolvers/zod + Zod`，在 `src/schemas/` 建立单一真相源 Schema（单字段规则 + `valueAsNumber` 数字整数 + `.superRefine` 频率/目标天数跨字段联动与动态提醒时段查重），并复用 `L15` 的 `Modal` 原语落地无障碍 `HabitFormModal`（含 `useFieldArray`、`useWatch` 与弹窗切换 `reset` 防残留）
+- **当前进度**：已完成 **`L17` 路由架构与服务端状态升级**（Vite 6 + React 19 + TS 5.8 严格模式 + Tailwind CSS v4 + React Router v7 嵌套路由 + TanStack Query v5 缓存与乐观更新 + React Hook Form + Zod 强类型表单 + 泛型 `DataTable<T>` / 组合式 `Modal` 原语）
 
 ---
 
-## 1. 技术栈
-
-- **构建工具**：Vite 6 + `@vitejs/plugin-react`
-- **前端框架**：React 19 + 严格模式 TypeScript 5.8（完整继承仓库根 `tsconfig.base.json` 严格检查）
-- **表单与校验**：React Hook Form + `@hookform/resolvers` + Zod 3（单一真相源 + 非受控零多余重渲染）
-- **样式方案**：Tailwind CSS v4（`@tailwindcss/vite` 官方插件）
-- **测试框架**：Vitest 3 + `jsdom`（`L16` 覆盖 Schema 校验、Reducer、自定义 Hook、UI 原语、Context 拆包、`HabitFormModal` 与 `App` 全链路集成测试；`L18` 进一步升级为 Testing Library 用户行为组件测试）
-
----
-
-## 2. 本地运行与校验命令
+## 1. 本地开发与校验命令
 
 在仓库根目录执行：
 
 ```powershell
-# 1. 启动 Vite 本地开发服务器（支持 HMR 热更新，默认访问 http://localhost:5173）
+# 启动本地开发服务器（默认注入 80ms 模拟延迟，直观体验异步加载与 0ms 乐观打卡）
 pnpm --filter @ts-expert/p2-habit-dashboard-web run dev
 
-# 2. TypeScript 严格类型检查
+# 执行 TypeScript 严格类型检查
 pnpm --filter @ts-expert/p2-habit-dashboard-web run typecheck
 
-# 3. 运行 Vitest 自动化测试
+# 执行全部 Vitest 单元测试与集成测试
 pnpm --filter @ts-expert/p2-habit-dashboard-web run test
 
-# 4. 执行生产环境打包构建（产物输出至 dist/）
+# 执行 Vite 生产构建验证
 pnpm --filter @ts-expert/p2-habit-dashboard-web run build
 ```
 
 ---
 
-## 3. 目录结构（截至 `L16`）
+## 2. 路由结构（React Router v7 嵌套布局）
 
-```text
-projects/p2-habit-dashboard-web/
-├── index.html                        # SPA 宿主页，提供 #root 挂载点
-├── package.json                      # 依赖与开发/构建/检查/测试脚本
-├── tsconfig.json                     # 继承根目录 tsconfig.base.json + DOM/JSX/Bundler 配置
-├── vite.config.ts                    # Vite + React + Tailwind v4 插件配置
-└── src/
-    ├── index.css                     # Tailwind CSS v4 样式入口
-    ├── main.tsx                      # 浏览器 #root 挂载入口（含显式判空与 <StrictMode>）
-    ├── App.tsx                       # 根组件（PreferencesProvider + 双视图 + 详情弹窗 + 新建/编辑表单弹窗）
-    ├── App.test.tsx                  # L12–L16 全链路回归与集成测试
-    ├── types/
-    │   └── habit.ts                  # 领域强类型契约、频率枚举、向后兼容辅助器与中文标签字典
-    ├── schemas/
-    │   ├── habit-form-schema.ts      # 表单单一真相源 Zod Schema（含跨字段联动与双向映射）
-    │   └── habit-form-schema.test.ts # Schema 全边界与跨字段联动单元测试
-    ├── data/
-    │   └── mock-habits.ts            # 静态初始快照与 computeDashboardSummary 纯函数
-    ├── state/
-    │   ├── habit-reducer.ts          # 强类型状态归约器（含 CREATE_HABIT / UPDATE_HABIT）与多维筛选
-    │   ├── habit-reducer.test.ts     # Reducer 不可变增改、边界保护与多维筛选单元测试
-    │   └── habit-storage-guard.ts    # localStorage 键名与向后兼容运行时类型守卫
-    ├── hooks/
-    │   ├── use-local-storage.ts      # 强类型泛型本地存储同步 Hook（含跨标签同步与容错）
-    │   ├── use-local-storage.test.tsx# useLocalStorage 边界、损坏 JSON 与清理单元测试
-    │   ├── use-keyboard-shortcut.ts  # 键盘快捷键同步 Hook（含防误触与清理机制）
-    │   └── use-keyboard-shortcut.test.tsx # useKeyboardShortcut 输入态、isComposing 与清理单测
-    ├── context/
-    │   ├── DashboardPreferencesContext.tsx      # 读写拆包的低频 UI 偏好 Context 与哨兵 Hook
-    │   └── DashboardPreferencesContext.test.tsx # Context 拆包零多余重渲染与 Provider 缺失测试
-    └── components/
-        ├── ui/
-        │   ├── Card.tsx              # 组合式通用卡片原语（Card / Header / Body / Footer）
-        │   ├── Select.tsx            # 强类型泛型下拉选择原语（白名单收窄，零 as 强转）
-        │   ├── Modal.tsx             # 组合式无障碍弹窗原语（useId + 遮罩/Esc 关闭）
-        │   ├── DataTable.tsx         # 强类型泛型数据表格原语（DataTable<T>）
-        │   └── ui-primitives.test.tsx# 4 套通用 UI 原语边界与无障碍单元测试
-        ├── DashboardHeader.tsx       # 顶部标题、进度条与右侧 actions 组合插槽
-        ├── SummaryCard.tsx           # 基于 ui/Card 的 KPI 统计卡片（支持紧凑态与 footer 插槽）
-        ├── HabitFilterBar.tsx        # 多维筛选栏（弹窗打开时自动暂停 "/" 与 "Esc" 快捷键防冲突）
-        ├── HabitCard.tsx             # 基于 ui/Card 的习惯卡片（展示频率/提醒时段，支持编辑与详情触发）
-        ├── HabitFormModal.tsx        # 基于 ui/Modal 的 RHF + Zod 创建/编辑习惯复杂表单
-        └── HabitFormModal.test.tsx   # 表单校验、跨字段联动、动态数组查重与 reset 隔离测试
-```
+| 路径 | 页面组件 | 核心职责 |
+| :--- | :--- | :--- |
+| `/` | `DashboardLayout` + `DashboardPage`（`index`） | 今日习惯看板：Loading/Error 重试防线、统计概览、客户端筛选、卡片/表格双视图与新建/编辑弹窗 |
+| `/habits/:habitId` | `DashboardLayout` + `HabitDetailPage` | 独立动态习惯详情页：命中列表缓存秒开、乐观打卡/暂停/编辑联动、缺失 ID 安全降级引导 |
+| `/insights` | `DashboardLayout` + `InsightsPage` | 数据洞察页：与看板共享同一份 `habitKeys.lists()` 缓存（零重复请求），聚合分类完成度与频率分布 |
+| `*` | `DashboardLayout` + `NotFoundPage` | 404 友好兜底页面，一键无刷新返回首页 |
 
 ---
 
-## 4. Phase 2 阶梯演进路线图
+## 3. 目录结构概览
 
-- [x] **`L12`**：初始化 Vite + React 19 + Tailwind CSS v4 工程与静态看板骨架（`UI = f(state)` + 强类型 Props）
-- [x] **`L13`**：接入 `useState` / `useReducer` 实现实时点击打卡、暂停恢复与多维筛选
-- [x] **`L14`**：封装 `localStorage` 持久化同步 Hook 与键盘快捷键 Hook
-- [x] **`L15`**：抽离通用 UI 原语（`Card`、`Select<T>`、`Modal`、`DataTable<T>`）与拆包 `Context` 边界
-- [x] **`L16`**：使用 React Hook Form + Zod 实现创建/编辑习惯的复杂配置表单
-- [ ] **`L17`**：引入 React Router v7 多视图路由与 TanStack Query 服务端异步状态缓存
-- [ ] **`L18`**：补全 Testing Library 用户行为组件测试与数据可视化统计页，完成 P2 结项验收
+```text
+projects/p2-habit-dashboard-web/
+├── index.html
+├── package.json
+├── tsconfig.json
+├── vite.config.ts
+└── src/
+    ├── main.tsx                                    # 浏览器挂载入口（默认 80ms 模拟网络延迟）
+    ├── App.tsx                                     # 根装配：QueryClientProvider + HabitRepositoryProvider + Router 嵌套路由表
+    ├── App.test.tsx                                # L12–L17 全链路回归与路由/缓存/回滚集成测试
+    ├── api/
+    │   ├── habit-repository.ts                     # 异步 HabitRepository 契约与 localStorage 仓库实现
+    │   └── habit-repository.test.ts                # 异步仓库单元测试
+    ├── queries/
+    │   ├── habit-queries.ts                        # habitKeys 工厂、useHabitsQuery/DetailQuery 与乐观更新/回滚 Mutations
+    │   ├── habit-queries.test.tsx                  # 请求去重与失败回滚单元测试
+    │   └── HabitRepositoryContext.tsx              # 哨兵护栏 Context（注入 HabitRepository）
+    ├── layouts/
+    │   └── DashboardLayout.tsx                     # 共享顶栏、主导航 NavLink、偏好工具栏与 <Outlet />
+    ├── pages/
+    │   ├── DashboardPage.tsx                       # 今日看板主页（/）
+    │   ├── HabitDetailPage.tsx                     # 习惯动态详情页（/habits/:habitId）
+    │   ├── InsightsPage.tsx                        # 数据洞察页（/insights）
+    │   └── NotFoundPage.tsx                        # 404 兜底页（*）
+    ├── components/
+    │   ├── DashboardHeader.tsx                     # 顶栏组件（支持 navigation 与 actions 双组合插槽）
+    │   ├── HabitCard.tsx                           # 习惯卡片
+    │   ├── HabitFilterBar.tsx                      # 多维筛选栏（客户端 UI 状态 + 快捷键）
+    │   ├── HabitFormModal.tsx / .test.tsx          # React Hook Form + Zod 新建/编辑表单弹窗
+    │   ├── SummaryCard.tsx                         # 统计概览卡片
+    │   └── ui/                                     # Card / Select<T> / Modal / DataTable<T> 通用原语
+    ├── context/
+    │   └── DashboardPreferencesContext.tsx/.test.tsx # 拆包 Context（卡片/表格与舒适/紧凑客户端偏好）
+    ├── hooks/                                      # useLocalStorage & useKeyboardShortcut 自定义 Hooks
+    ├── schemas/                                    # habit-form-schema.ts/.test.ts（Zod 单一真相源）
+    ├── state/                                      # habit-reducer.ts/.test.ts & habit-storage-guard.ts
+    ├── data/mock-habits.ts                         # 默认习惯快照与派生统计纯函数
+    └── types/habit.ts                              # 强类型习惯领域模型
+```
