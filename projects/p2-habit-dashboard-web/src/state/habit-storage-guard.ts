@@ -1,10 +1,19 @@
+import {
+  MAX_REMINDER_TIMES,
+  REMINDER_TIME_REGEX,
+} from "../schemas/habit-form-schema";
 import type {
   HabitBoardState,
   HabitFilterCategory,
   HabitFilterState,
   HabitFilterStatus,
 } from "./habit-reducer";
-import type { HabitCategory, HabitItem, HabitStatus } from "../types/habit";
+import type {
+  HabitCategory,
+  HabitFrequency,
+  HabitItem,
+  HabitStatus,
+} from "../types/habit";
 
 export const HABIT_BOARD_STORAGE_KEY = "habitflow:board-state:v1";
 
@@ -19,6 +28,12 @@ const VALID_STATUSES: ReadonlySet<string> = new Set<HabitStatus>([
   "active",
   "completed",
   "paused",
+]);
+
+const VALID_FREQUENCIES: ReadonlySet<string> = new Set<HabitFrequency>([
+  "daily",
+  "weekdays",
+  "custom",
 ]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -37,6 +52,49 @@ function isHabitStatus(value: unknown): value is HabitStatus {
   return typeof value === "string" && VALID_STATUSES.has(value);
 }
 
+function isOptionalHabitFrequency(
+  value: unknown,
+): value is HabitFrequency | undefined {
+  return (
+    value === undefined ||
+    (typeof value === "string" && VALID_FREQUENCIES.has(value))
+  );
+}
+
+function isConsistentFrequencyTarget(
+  frequency: HabitFrequency | undefined,
+  targetDaysPerWeek: number,
+): boolean {
+  if (frequency === "daily") {
+    return targetDaysPerWeek === 7;
+  }
+  if (frequency === "weekdays") {
+    return targetDaysPerWeek >= 1 && targetDaysPerWeek <= 5;
+  }
+  return true;
+}
+
+function isOptionalReminderTimes(value: unknown): boolean {
+  if (value === undefined) {
+    return true;
+  }
+  if (!Array.isArray(value) || value.length > MAX_REMINDER_TIMES) {
+    return false;
+  }
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (
+      typeof item !== "string" ||
+      !REMINDER_TIME_REGEX.test(item) ||
+      seen.has(item)
+    ) {
+      return false;
+    }
+    seen.add(item);
+  }
+  return true;
+}
+
 function isHabitFilterCategory(value: unknown): value is HabitFilterCategory {
   return value === "all" || isHabitCategory(value);
 }
@@ -47,12 +105,16 @@ function isHabitFilterStatus(value: unknown): value is HabitFilterStatus {
 
 /**
  * 运行时自定义类型守卫：逐字段核验外部存储中的单条习惯数据，
- * 杜绝直接写 JSON.parse(...) as HabitItem 放行脏数据引发白屏。
+ * 杜绝直接写 JSON.parse(...) as HabitItem 放行脏数据引发白屏；
+ * 同时向后兼容 L14/L15 尚未写入 frequency 与 reminderTimes 的旧版存档。
  */
 export function isHabitItem(value: unknown): value is HabitItem {
   if (!isRecord(value)) {
     return false;
   }
+
+  const frequency = value["frequency"];
+  const targetDaysPerWeek = value["targetDaysPerWeek"];
 
   return (
     typeof value["id"] === "string" &&
@@ -64,8 +126,11 @@ export function isHabitItem(value: unknown): value is HabitItem {
     isHabitStatus(value["status"]) &&
     typeof value["completedToday"] === "boolean" &&
     isNonNegativeInteger(value["streakDays"]) &&
-    isNonNegativeInteger(value["targetDaysPerWeek"]) &&
-    isNonNegativeInteger(value["completedDaysThisWeek"])
+    isNonNegativeInteger(targetDaysPerWeek) &&
+    isNonNegativeInteger(value["completedDaysThisWeek"]) &&
+    isOptionalHabitFrequency(frequency) &&
+    isConsistentFrequencyTarget(frequency, targetDaysPerWeek) &&
+    isOptionalReminderTimes(value["reminderTimes"])
   );
 }
 

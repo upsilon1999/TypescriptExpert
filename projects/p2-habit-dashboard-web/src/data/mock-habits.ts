@@ -1,6 +1,6 @@
 import type { DashboardSummary, HabitItem } from "../types/habit";
 
-export const SNAPSHOT_DATE = "2026-12-13";
+export const SNAPSHOT_DATE = "2026-12-15";
 
 export const INITIAL_HABITS: readonly HabitItem[] = [
   {
@@ -13,6 +13,8 @@ export const INITIAL_HABITS: readonly HabitItem[] = [
     streakDays: 14,
     targetDaysPerWeek: 5,
     completedDaysThisWeek: 5,
+    frequency: "weekdays",
+    reminderTimes: ["07:00"],
   },
   {
     id: "habit-ts-study",
@@ -24,6 +26,8 @@ export const INITIAL_HABITS: readonly HabitItem[] = [
     streakDays: 12,
     targetDaysPerWeek: 6,
     completedDaysThisWeek: 5,
+    frequency: "custom",
+    reminderTimes: ["09:00", "20:30"],
   },
   {
     id: "habit-deep-work",
@@ -35,6 +39,8 @@ export const INITIAL_HABITS: readonly HabitItem[] = [
     streakDays: 6,
     targetDaysPerWeek: 5,
     completedDaysThisWeek: 3,
+    frequency: "weekdays",
+    reminderTimes: ["10:00", "14:30"],
   },
   {
     id: "habit-evening-meditation",
@@ -46,6 +52,8 @@ export const INITIAL_HABITS: readonly HabitItem[] = [
     streakDays: 4,
     targetDaysPerWeek: 7,
     completedDaysThisWeek: 4,
+    frequency: "daily",
+    reminderTimes: ["22:30"],
   },
   {
     id: "habit-english-docs",
@@ -57,6 +65,8 @@ export const INITIAL_HABITS: readonly HabitItem[] = [
     streakDays: 0,
     targetDaysPerWeek: 3,
     completedDaysThisWeek: 1,
+    frequency: "custom",
+    reminderTimes: [],
   },
 ];
 

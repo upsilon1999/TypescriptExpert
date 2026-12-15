@@ -1,5 +1,11 @@
 import type { HabitCategory, HabitItem, HabitStatus } from "../types/habit";
-import { HABIT_CATEGORY_LABELS, HABIT_STATUS_LABELS } from "../types/habit";
+import {
+  HABIT_CATEGORY_LABELS,
+  HABIT_FREQUENCY_LABELS,
+  HABIT_STATUS_LABELS,
+  resolveHabitFrequency,
+  resolveHabitReminderTimes,
+} from "../types/habit";
 import { Card, CardBody, CardFooter, CardHeader } from "./ui/Card";
 
 export interface HabitCardProps {
@@ -8,6 +14,7 @@ export interface HabitCardProps {
   readonly onToggleCheckIn?: (habitId: string) => void;
   readonly onTogglePause?: (habitId: string) => void;
   readonly onInspect?: (habitId: string) => void;
+  readonly onEdit?: (habitId: string) => void;
 }
 
 const CATEGORY_BADGE_STYLES: Readonly<Record<HabitCategory, string>> = {
@@ -42,10 +49,13 @@ export function HabitCard({
   onToggleCheckIn,
   onTogglePause,
   onInspect,
+  onEdit,
 }: HabitCardProps) {
   const isPaused = habit.status === "paused";
   const isCheckedInToday = !isPaused && habit.completedToday;
   const weeklyPercent = computeWeeklyProgressPercent(habit);
+  const frequency = resolveHabitFrequency(habit);
+  const reminderTimes = resolveHabitReminderTimes(habit);
 
   return (
     <Card
@@ -56,11 +66,16 @@ export function HabitCard({
     >
       <CardBody>
         <CardHeader>
-          <span
-            className={`rounded-md px-2.5 py-1 text-xs font-medium ${CATEGORY_BADGE_STYLES[habit.category]}`}
-          >
-            {HABIT_CATEGORY_LABELS[habit.category]}
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              className={`rounded-md px-2.5 py-1 text-xs font-medium ${CATEGORY_BADGE_STYLES[habit.category]}`}
+            >
+              {HABIT_CATEGORY_LABELS[habit.category]}
+            </span>
+            <span className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-600">
+              {HABIT_FREQUENCY_LABELS[frequency]}
+            </span>
+          </div>
           <span
             className={`rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_BADGE_STYLES[habit.status]}`}
           >
@@ -76,9 +91,16 @@ export function HabitCard({
         <p className="mt-1 text-sm leading-6 text-slate-600">
           {habit.description}
         </p>
+        {reminderTimes.length > 0 && (
+          <p className="mt-2 text-xs text-slate-500">
+            提醒时段：{reminderTimes.join(" · ")}
+          </p>
+        )}
       </CardBody>
 
-      <CardFooter className={compact ? "mt-3 space-y-2.5" : "mt-5 space-y-3 pt-4"}>
+      <CardFooter
+        className={compact ? "mt-3 space-y-2.5" : "mt-5 space-y-3 pt-4"}
+      >
         <div className="flex items-center justify-between text-xs text-slate-500">
           <span>
             本周进度：{habit.completedDaysThisWeek} / {habit.targetDaysPerWeek}{" "}
@@ -153,6 +175,17 @@ export function HabitCard({
           >
             {isPaused ? "恢复追踪" : "暂停"}
           </button>
+
+          {onEdit !== undefined && (
+            <button
+              type="button"
+              data-action="edit-habit"
+              onClick={() => onEdit(habit.id)}
+              className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+            >
+              编辑
+            </button>
+          )}
 
           {onInspect !== undefined && (
             <button

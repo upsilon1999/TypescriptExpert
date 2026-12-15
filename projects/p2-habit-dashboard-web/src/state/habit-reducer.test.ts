@@ -191,4 +191,87 @@ describe("habitBoardReducer — 不可变状态流转与多维筛选", () => {
     expect(resetState.filters).toEqual(DEFAULT_HABIT_FILTERS);
     expect(hasActiveFilters(resetState.filters)).toBe(false);
   });
+
+  it("CREATE_HABIT 与 UPDATE_HABIT 应不可变增改配置，编辑时保留打卡进度且对重复/未知 ID 返回原引用", () => {
+    const initialState = createInitialBoardState(INITIAL_HABITS);
+
+    // 1. 新增习惯应插到列表首位并赋予干净初始进度
+    const createdState = habitBoardReducer(initialState, {
+      type: "CREATE_HABIT",
+      habitId: "habit-new-1",
+      payload: {
+        title: "每日手写 SQL 1 题",
+        description: "为 Phase 3 数据库做预热",
+        category: "learning",
+        frequency: "daily",
+        targetDaysPerWeek: 7,
+        reminderTimes: ["09:00", "21:00"],
+      },
+    });
+    expect(createdState.habits).toHaveLength(INITIAL_HABITS.length + 1);
+    expect(createdState.habits[0]).toMatchObject({
+      id: "habit-new-1",
+      title: "每日手写 SQL 1 题",
+      status: "active",
+      completedToday: false,
+      streakDays: 0,
+      frequency: "daily",
+      targetDaysPerWeek: 7,
+      reminderTimes: ["09:00", "21:00"],
+    });
+
+    // 重复 ID 应触发 Bailout 返回原引用
+    const dupCreateState = habitBoardReducer(createdState, {
+      type: "CREATE_HABIT",
+      habitId: "habit-new-1",
+      payload: {
+        title: "重复ID拦截",
+        description: "",
+        category: "focus",
+        frequency: "custom",
+        targetDaysPerWeek: 3,
+        reminderTimes: [],
+      },
+    });
+    expect(dupCreateState).toBe(createdState);
+
+    // 2. 编辑已有习惯应更新配置但完整保留 streakDays / completedToday / status
+    const updatedState = habitBoardReducer(createdState, {
+      type: "UPDATE_HABIT",
+      habitId: "habit-morning-run",
+      payload: {
+        title: "晨跑 40 分钟（进阶）",
+        description: "周中坚持配速训练",
+        category: "health",
+        frequency: "weekdays",
+        targetDaysPerWeek: 5,
+        reminderTimes: ["06:45"],
+      },
+    });
+    const updatedRun = updatedState.habits.find(
+      (item) => item.id === "habit-morning-run",
+    );
+    expect(updatedRun).toMatchObject({
+      title: "晨跑 40 分钟（进阶）",
+      streakDays: 14,
+      completedToday: true,
+      status: "completed",
+      reminderTimes: ["06:45"],
+    });
+
+    // 未知 ID 编辑应返回原引用
+    const unknownUpdate = habitBoardReducer(updatedState, {
+      type: "UPDATE_HABIT",
+      habitId: "habit-unknown",
+      payload: {
+        title: "不存在",
+        description: "",
+        category: "focus",
+        frequency: "custom",
+        targetDaysPerWeek: 2,
+        reminderTimes: [],
+      },
+    });
+    expect(unknownUpdate).toBe(updatedState);
+  });
 });

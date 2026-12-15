@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { DashboardHeader } from "./components/DashboardHeader";
 import { computeWeeklyProgressPercent, HabitCard } from "./components/HabitCard";
 import { HabitFilterBar } from "./components/HabitFilterBar";
+import { HabitFormModal } from "./components/HabitFormModal";
 import { SummaryCard } from "./components/SummaryCard";
 import { Card } from "./components/ui/Card";
 import { DataTable, type DataTableColumn } from "./components/ui/DataTable";
@@ -19,6 +20,7 @@ import {
   SNAPSHOT_DATE,
 } from "./data/mock-habits";
 import { useLocalStorage } from "./hooks/use-local-storage";
+import type { HabitConfigPayload } from "./schemas/habit-form-schema";
 import {
   createInitialBoardState,
   habitBoardReducer,
@@ -32,7 +34,10 @@ import {
 } from "./state/habit-storage-guard";
 import {
   HABIT_CATEGORY_LABELS,
+  HABIT_FREQUENCY_LABELS,
   HABIT_STATUS_LABELS,
+  resolveHabitFrequency,
+  resolveHabitReminderTimes,
   type HabitItem,
 } from "./types/habit";
 
@@ -43,10 +48,25 @@ export interface AppProps {
   readonly storageKey?: string | null;
 }
 
+type HabitFormModalState =
+  | { readonly mode: "closed" }
+  | { readonly mode: "create" }
+  | { readonly mode: "edit"; readonly habitId: string };
+
 const DENSITY_OPTIONS: readonly SelectOption<LayoutDensity>[] = [
   { value: "comfortable", label: "舒适" },
   { value: "compact", label: "紧凑" },
 ];
+
+function generateHabitId(): string {
+  if (
+    typeof globalThis.crypto !== "undefined" &&
+    typeof globalThis.crypto.randomUUID === "function"
+  ) {
+    return `habit-${globalThis.crypto.randomUUID()}`;
+  }
+  return `habit-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
 
 function PreferencesToolbar() {
   const { viewMode, density } = useDashboardPreferencesState();
@@ -123,6 +143,10 @@ function HabitDashboardContent({
 
   // 仅保存当前查看详情的习惯 ID，详情对象本身从 boardState.habits 实时派生，杜绝陈旧副本
   const [inspectedHabitId, setInspectedHabitId] = useState<string | null>(null);
+  // 用可辨识联合管理表单弹窗状态，彻底杜绝“既是新建又带着编辑对象”的非法状态
+  const [formModal, setFormModal] = useState<HabitFormModalState>({
+    mode: "closed",
+  });
 
   // 复用 L13 纯函数 Reducer 作为唯一状态更新入口，保持单一真相源与零冗余状态
   const dispatch = useCallback(
@@ -132,7 +156,7 @@ function HabitDashboardContent({
     [setBoardState],
   );
 
-  // 渲染期直接纯函数派生统计指标、可见列表与当前详情项
+  // 渲染期直接纯函数派生统计指标、可见列表、当前详情项与编辑目标
   const summary = computeDashboardSummary(boardState.habits);
   const filteredHabits = selectFilteredHabits(
     boardState.habits,
@@ -144,6 +168,39 @@ function HabitDashboardContent({
       ? null
       : (boardState.habits.find((item) => item.id === inspectedHabitId) ??
         null);
+  const editingHabit =
+    formModal.mode === "edit"
+      ? (boardState.habits.find((item) => item.id === formModal.habitId) ??
+        null)
+      : null;
+  const isFormModalOpen =
+    formModal.mode === "create" ||
+    (formModal.mode === "edit" && editingHabit !== null);
+  const isAnyModalOpen = inspectedHabit !== null || isFormModalOpen;
+
+  const handleSubmitHabitForm = useCallback(
+    (payload: HabitConfigPayload): void => {
+      switch (formModal.mode) {
+        case "closed":
+          return;
+        case "edit":
+          dispatch({
+            type: "UPDATE_HABIT",
+            habitId: formModal.habitId,
+            payload,
+          });
+          return;
+        case "create":
+          dispatch({
+            type: "CREATE_HABIT",
+            habitId: generateHabitId(),
+            payload,
+          });
+          return;
+      }
+    },
+    [dispatch, formModal],
+  );
 
   const habitColumns = useMemo<readonly DataTableColumn<HabitItem>[]>(
     () => [
@@ -154,7 +211,8 @@ function HabitDashboardContent({
           <div>
             <p className="font-semibold text-slate-900">{row.title}</p>
             <p className="text-xs text-slate-500">
-              {HABIT_CATEGORY_LABELS[row.category]}
+              {HABIT_CATEGORY_LABELS[row.category]} ·{" "}
+              {HABIT_FREQUENCY_LABELS[resolveHabitFrequency(row)]}
             </p>
           </div>
         ),
@@ -203,6 +261,14 @@ function HabitDashboardContent({
                   : row.completedToday
                     ? "撤销打卡"
                     : "打卡"}
+              </button>
+              <button
+                type="button"
+                data-action="edit-habit"
+                onClick={() => setFormModal({ mode: "edit", habitId: row.id })}
+                className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+              >
+                编辑
               </button>
               <button
                 type="button"
@@ -291,7 +357,7 @@ function HabitDashboardContent({
           matchedCount={filteredHabits.length}
           totalCount={boardState.habits.length}
           hasActiveFilter={activeFilterFlag}
-          disableShortcuts={inspectedHabit !== null}
+          disableShortcuts={isAnyModalOpen}
           onCategoryChange={(category) =>
             dispatch({ type: "SET_CATEGORY_FILTER", category })
           }
@@ -309,18 +375,26 @@ function HabitDashboardContent({
             <h2 className="text-lg font-semibold text-slate-900">
               我的习惯清单
             </h2>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <span className="text-xs text-slate-500">
                 {resolvedStorageKey !== null
                   ? "已开启本地自动保存（刷新不丢失）· 按 / 聚焦搜索"
                   : "当前为只读快照预览模式"}
               </span>
+              <button
+                type="button"
+                data-action="open-create-habit"
+                onClick={() => setFormModal({ mode: "create" })}
+                className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
+              >
+                + 新建习惯
+              </button>
               {resolvedStorageKey !== null && (
                 <button
                   type="button"
                   data-action="reset-storage"
                   onClick={storage.reset}
-                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100"
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100"
                 >
                   恢复默认数据
                 </button>
@@ -334,8 +408,16 @@ function HabitDashboardContent({
                 当前还没有追踪任何习惯
               </p>
               <p className="mt-1 text-sm text-slate-500">
-                后续课程中，你将通过表单亲手创建并持久化属于自己的每日习惯。
+                点击下方按钮，使用强类型表单创建你的第一条日常习惯吧。
               </p>
+              <button
+                type="button"
+                data-action="empty-create-habit"
+                onClick={() => setFormModal({ mode: "create" })}
+                className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
+              >
+                + 创建第一条习惯
+              </button>
             </Card>
           ) : filteredHabits.length === 0 ? (
             <Card tone="dashed" className="p-10 text-center">
@@ -377,6 +459,7 @@ function HabitDashboardContent({
                   onTogglePause={(habitId) =>
                     dispatch({ type: "TOGGLE_PAUSE", habitId })
                   }
+                  onEdit={(habitId) => setFormModal({ mode: "edit", habitId })}
                   onInspect={(habitId) => setInspectedHabitId(habitId)}
                 />
               ))}
@@ -392,6 +475,18 @@ function HabitDashboardContent({
         footer={
           inspectedHabit !== null ? (
             <>
+              <button
+                type="button"
+                data-action="modal-edit-habit"
+                onClick={() => {
+                  const targetId = inspectedHabit.id;
+                  setInspectedHabitId(null);
+                  setFormModal({ mode: "edit", habitId: targetId });
+                }}
+                className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+              >
+                编辑配置
+              </button>
               <button
                 type="button"
                 data-action="modal-toggle-check-in"
@@ -438,6 +533,20 @@ function HabitDashboardContent({
                 </p>
               </div>
               <div>
+                <p className="text-slate-400">打卡频率</p>
+                <p className="mt-1 font-semibold text-slate-800">
+                  {HABIT_FREQUENCY_LABELS[resolveHabitFrequency(inspectedHabit)]}
+                </p>
+              </div>
+              <div>
+                <p className="text-slate-400">提醒时段</p>
+                <p className="mt-1 font-semibold text-slate-800">
+                  {resolveHabitReminderTimes(inspectedHabit).length > 0
+                    ? resolveHabitReminderTimes(inspectedHabit).join(" · ")
+                    : "未设置"}
+                </p>
+              </div>
+              <div>
                 <p className="text-slate-400">本周达成</p>
                 <p className="mt-1 font-semibold text-slate-800">
                   {inspectedHabit.completedDaysThisWeek} /{" "}
@@ -455,6 +564,14 @@ function HabitDashboardContent({
           </div>
         )}
       </Modal>
+
+      <HabitFormModal
+        isOpen={isFormModalOpen}
+        mode={formModal.mode === "edit" ? "edit" : "create"}
+        initialHabit={editingHabit}
+        onClose={() => setFormModal({ mode: "closed" })}
+        onSubmitHabit={handleSubmitHabitForm}
+      />
     </div>
   );
 }

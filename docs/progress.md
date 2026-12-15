@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `15 / 42` 课已通过评审（`35.7%`） |
-| **实战项目进度** | `1 / 6` 个项目已验收（`P1` 已 `ACCEPTED`；`P2` 持续演进 `IN_PROGRESS`，完成 L15 通用 UI 原语抽离与拆包 Context 边界升级） |
-| **当前所处阶段** | `Phase 2 - 现代前端工程开发与组件架构`（已完成 `L15` 与 `P2` 企业级组件架构升级，准备进入 `L16` 复杂表单工程） |
+| **总体课程进度** | `16 / 42` 课已通过评审（`38.1%`） |
+| **实战项目进度** | `1 / 6` 个项目已验收（`P1` 已 `ACCEPTED`；`P2` 持续演进 `IN_PROGRESS`，完成 L16 React Hook Form + Zod 复杂表单工程升级） |
+| **当前所处阶段** | `Phase 2 - 现代前端工程开发与组件架构`（已完成 `L16` 与 `P2` 创建/编辑复杂表单升级，准备进入 `L17` 路由架构与服务端状态） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L16`（Step 1：深度分析 — 复杂表单工程：React Hook Form + Zod 强类型校验，并基于 `L15` 的 `Modal` 原语为 `projects/p2-habit-dashboard-web` 实现创建/编辑习惯的复杂配置表单）** |
-| **上次会话交接摘要** | 完成 `L15` 三步走全流程与 `P2` 企业级组件架构升级（独立子 Agent 两轮对抗评审：R1 `REJECTED` 84/100，触发 `B1`/`B3`/`B4`/`B8`，`R1-01`~`R1-05` → 逐条彻底整改 → R2 `PASSED` 95/100，视角 A 47/50、视角 B 48/50，0 Blocker，0 Major，全部单项 ≥ 9），产出 2 个 100% 确定性 React 19 Demo（`L15-D01` 116 行强类型泛型 `DataTable<T>`，`L15-D02` 120 行大杂烩 vs 拆包 Context + `useMemo` + `React.memo` 渲染计数与哨兵护栏，共 4 组实测 Break-It Lab）、升级 `projects/p2-habit-dashboard-web`（新增 `components/ui/Card.tsx`、`Select.tsx`、`Modal.tsx`、`DataTable.tsx`、`ui-primitives.test.tsx` 与 `context/DashboardPreferencesContext.tsx`/`.test.tsx`，重构 `SummaryCard`/`HabitCard`/`HabitFilterBar`/`DashboardHeader`/`App`/`App.test.tsx`/`README.md`，支持卡片/表格双视图、舒适/紧凑密度切换、派生详情弹窗与弹窗期快捷键防冲突，6 套共 39 条 Vitest 单测 + Vite 生产构建全绿），并在 `docs/glossary.md` 追加 13 组新术语（累计 235 项）；全仓 `verify:all` 32 个包（30 Demo + P1 + P2）全部通过。 |
+| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L17`（Step 1：深度分析 — 路由架构与服务端状态：React Router v7 + TanStack Query，将 `projects/p2-habit-dashboard-web` 数据层升级为异步 Repository + TanStack Query 缓存与多页面嵌套路由）** |
+| **上次会话交接摘要** | 完成 `L16` 三步走全流程与 `P2` 复杂表单工程升级（独立子 Agent 两轮对抗评审：R1 `REJECTED` 81/100，触发 `B3`/`B4`/`B8`，`R1-01`~`R1-06` → 逐条彻底整改 → R2 `PASSED` 95/100，视角 A 47/50、视角 B 48/50，0 Blocker，0 Major，全部单项 ≥ 9），产出 2 个 100% 确定性 React 19 Demo（`L16-D01` 117 行受控 `useState` vs 非受控 RHF 渲染对照 + `zodResolver`/`valueAsNumber`/`.superRefine` 联动与无障碍验证，`L16-D02` 114 行 `useFieldArray` 动态数组 `key={index}` 错位反例 vs `key={field.id}` + 跨行查重，共 4 组实测 Break-It Lab）、升级 `projects/p2-habit-dashboard-web`（新增 `react-hook-form@^7.55.0`/`@hookform/resolvers@^5.0.1`/`zod@^3.24.2` 依赖，新增 `schemas/habit-form-schema.ts`/`.test.ts`、`components/HabitFormModal.tsx`/`.test.tsx`，升级 `types/habit.ts`、`state/habit-reducer.ts`/`.test.ts`、`state/habit-storage-guard.ts`、`data/mock-habits.ts`、`DashboardHeader`/`HabitCard`/`App`/`App.test.tsx`/`README.md`，复用 `L15` `Modal` 实现向后兼容老存档的新建/编辑习惯复杂配置表单，8 套共 51 条 Vitest 测试 + Vite 生产构建全绿），并在 `docs/glossary.md` 追加 13 组新术语（累计 248 项）；全仓 `verify:all` 34 个包（32 Demo + P1 + P2）全部通过。 |
 
 ---
 
@@ -25,7 +25,7 @@
 | 编号 | 项目目录 | 对应阶段 | 当前状态 | 最近更新课号 | 验收说明 |
 | :---: | :--- | :---: | :---: | :---: | :--- |
 | **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `ACCEPTED` | `L11` | **已正式结项验收**：完整落地严格领域类型、不可变纯函数、可辨识联合命令分发、泛型集合、深层只读报表、Zod + 原子 JSON 持久化、零依赖 CLI 交互入口与 5 套共 29 条 Vitest 自动化单元测试 |
-| **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `IN_PROGRESS` | `L15` | 已升级为企业级组件架构面板：在 `src/components/ui/` 抽离组合式 `Card`/`Modal` 与强类型泛型 `Select<T>`（零 `as` 白名单收窄）/`DataTable<T>`，在 `src/context/` 落地读写拆包 `DashboardPreferencesContext`，实现卡片/表格双视图、舒适/紧凑密度、派生详情弹窗与快捷键隔离，6 套共 39 条 Vitest 单测 + `typecheck`/`vite build` 全绿 |
+| **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `IN_PROGRESS` | `L16` | 已升级为完整可创建与编辑的复杂表单面板：引入 `React Hook Form + @hookform/resolvers/zod + Zod 3`，在 `src/schemas/` 落地单一真相源 Schema（`valueAsNumber`、频率/目标天数 `.superRefine` 跨字段联动与动态提醒时段查重），复用 `Modal` 原语构建无障碍 `HabitFormModal`（含 `useFieldArray`、`useWatch`、`reset` 隔离），升级 `HabitItem`/`habit-reducer`/`habit-storage-guard` 向后兼容旧存档，8 套共 51 条 Vitest 测试 + `typecheck`/`vite build` 全绿 |
 | **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `NOT_STARTED` | — | — |
 | **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `NOT_STARTED` | — | — |
 | **P5** | `projects/p5-teamflow-saas` | Phase 5 (L32–L37) | `NOT_STARTED` | — | — |
@@ -54,7 +54,7 @@
 | Phase 2 | `L13` | 状态心智模型与不可变更新：`useState` 与 `useReducer` | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
 | Phase 2 | `L14` | 副作用真相与自定义 Hook：`useEffect` 何时该用与何时不该用 | ✅ | ✅ | ✅ | `94/100 (R2)` | `PASSED` |
 | Phase 2 | `L15` | 企业级组件架构：泛型组件、组合模式与 Context 边界 | ✅ | ✅ | ✅ | `95/100 (R2)` | `PASSED` |
-| Phase 2 | `L16` | 复杂表单工程：React Hook Form + Zod 强类型校验 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 2 | `L16` | 复杂表单工程：React Hook Form + Zod 强类型校验 | ✅ | ✅ | ✅ | `95/100 (R2)` | `PASSED` |
 | Phase 2 | `L17` | 路由架构与服务端状态：React Router v7 + TanStack Query | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 2 | `L18` | 前端质量防线：Testing Library 组件测试与样式/构建规范（P2 验收） | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 3 | `L19` | 看透 HTTP 与 Node.js 网络层：不用框架手写迷你服务器 | ⬜ | ⬜ | ⬜ | — | `TODO` |
@@ -87,6 +87,8 @@
 ## 4. 会话交接日志（Session Handoff Log）
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
+
+- **Session 16（`L16` 交付 · `P2` React Hook Form + Zod 复杂配置表单落地）**：完成 `L16` 三件套（`lessons/phase-02-modern-frontend/L16-complex-forms-rhf-and-zod/`）、2 个基于 `jsdom` + React 19 `createRoot`/`act` 的 100% 确定性独立 Demo（`L16-D01` 117 行受控 `useState` vs 非受控 RHF 渲染对照与 `zodResolver`/`valueAsNumber`/`.superRefine` 跨字段联动及无障碍验证，`L16-D02` 114 行 `useFieldArray` 动态数组 `key={index}` 错位反例 vs `key={field.id}` + 跨行查重，共 4 组实测 Break-It Lab）、升级 `projects/p2-habit-dashboard-web`（新增 `react-hook-form@^7.55.0`/`@hookform/resolvers@^5.0.1`/`zod@^3.24.2`，新增 `src/schemas/habit-form-schema.ts`/`.test.ts` 与 `src/components/HabitFormModal.tsx`/`.test.tsx`，扩展 `HabitItem` 向后兼容可选 `frequency`/`reminderTimes` 与 `CREATE_HABIT`/`UPDATE_HABIT` 动作，强化 `habit-storage-guard.ts` 跨字段一致性守卫，升级 `DashboardHeader`/`HabitCard`/`App`/`App.test.tsx`/`README.md`，8 套共 51 条 Vitest 测试 + Vite 生产构建全绿），并在 `docs/glossary.md` 追加 13 组新术语至累计 248 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 81/100 → 逐条整改全部 `R1-01`~`R1-06` → R2 `PASSED` 95/100），全仓 `verify:all` 34 个包（32 Demo + P1 + P2）全绿。下次新会话直接启动 `L17`（路由架构与服务端状态：React Router v7 + TanStack Query，将 P2 数据层升级为异步 Repository + TanStack Query 缓存/乐观更新与多页面嵌套路由）。
 
 - **Session 15（`L15` 交付 · `P2` 通用 UI 原语与拆包 Context 架构落地）**：完成 `L15` 三件套（`lessons/phase-02-modern-frontend/L15-enterprise-component-architecture/`）、2 个基于 `jsdom` + React 19 `createRoot`/`act` 的 100% 确定性独立 Demo（`L15-D01` 116 行零 `any` 强类型泛型 `DataTable<T>`，`L15-D02` 120 行大杂烩 vs 拆包 Context + `useMemo` + `React.memo` 渲染计数对照与哨兵护栏，共 4 组实测 Break-It Lab）、升级 `projects/p2-habit-dashboard-web`（新增 `src/components/ui/Card.tsx`、`Select.tsx`、`Modal.tsx`、`DataTable.tsx`、`ui-primitives.test.tsx` 与 `src/context/DashboardPreferencesContext.tsx`/`.test.tsx`，改造 `SummaryCard`/`HabitCard`/`HabitFilterBar`/`DashboardHeader`/`App`/`App.test.tsx`/`README.md`，支持卡片/表格双视图、舒适/紧凑密度切换、基于 `inspectedHabitId` 派生的习惯详情 `Modal` 与弹窗期间暂停 `/`、`Esc` 快捷键隔离，6 套共 39 条 Vitest 单测 + Vite 生产构建全绿），并在 `docs/glossary.md` 追加 13 组新术语至累计 235 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 84/100 → 逐条整改全部 `R1-01`~`R1-05` → R2 `PASSED` 95/100），全仓 `verify:all` 32 个包（30 Demo + P1 + P2）全绿。下次新会话直接启动 `L16`（复杂表单工程：React Hook Form + Zod 强类型校验，可直接在 P2 复用本课的 `Modal`/`Select<T>` 原语构建创建与编辑习惯配置表单）。
 

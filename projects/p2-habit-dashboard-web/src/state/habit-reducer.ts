@@ -1,3 +1,4 @@
+import type { HabitConfigPayload } from "../schemas/habit-form-schema";
 import type { HabitCategory, HabitItem, HabitStatus } from "../types/habit";
 
 export type HabitFilterCategory = "all" | HabitCategory;
@@ -17,6 +18,16 @@ export interface HabitBoardState {
 export type HabitBoardAction =
   | { readonly type: "TOGGLE_CHECK_IN"; readonly habitId: string }
   | { readonly type: "TOGGLE_PAUSE"; readonly habitId: string }
+  | {
+      readonly type: "CREATE_HABIT";
+      readonly habitId: string;
+      readonly payload: HabitConfigPayload;
+    }
+  | {
+      readonly type: "UPDATE_HABIT";
+      readonly habitId: string;
+      readonly payload: HabitConfigPayload;
+    }
   | {
       readonly type: "SET_CATEGORY_FILTER";
       readonly category: HabitFilterCategory;
@@ -61,7 +72,8 @@ export function hasActiveFilters(filters: HabitFilterState): boolean {
 /**
  * 强类型状态归约器（Reducer）：
  * 1. 严格不可变更新，绝不原地修改旧数组或旧习惯对象；
- * 2. 严守 L12 约定：暂停中的习惯拒绝打卡操作，恢复暂停时保留原今日完成态。
+ * 2. 严守 L12 约定：暂停中的习惯拒绝打卡操作，恢复暂停时保留原今日完成态；
+ * 3. L16 新增 CREATE_HABIT / UPDATE_HABIT，编辑时保留打卡连胜与完成态不丢失。
  */
 export function habitBoardReducer(
   state: HabitBoardState,
@@ -120,6 +132,54 @@ export function habitBoardReducer(
         return {
           ...item,
           status: "paused" as const,
+        };
+      });
+
+      return { ...state, habits: nextHabits };
+    }
+
+    case "CREATE_HABIT": {
+      if (state.habits.some((item) => item.id === action.habitId)) {
+        return state;
+      }
+      const newHabit: HabitItem = {
+        id: action.habitId,
+        title: action.payload.title,
+        description: action.payload.description,
+        category: action.payload.category,
+        status: "active",
+        completedToday: false,
+        streakDays: 0,
+        targetDaysPerWeek: action.payload.targetDaysPerWeek,
+        completedDaysThisWeek: 0,
+        frequency: action.payload.frequency,
+        reminderTimes: [...action.payload.reminderTimes],
+      };
+
+      return {
+        ...state,
+        habits: [newHabit, ...state.habits],
+      };
+    }
+
+    case "UPDATE_HABIT": {
+      const target = state.habits.find((item) => item.id === action.habitId);
+      if (target === undefined) {
+        return state;
+      }
+
+      const nextHabits = state.habits.map((item) => {
+        if (item.id !== action.habitId) {
+          return item;
+        }
+        return {
+          ...item,
+          title: action.payload.title,
+          description: action.payload.description,
+          category: action.payload.category,
+          frequency: action.payload.frequency,
+          targetDaysPerWeek: action.payload.targetDaysPerWeek,
+          reminderTimes: [...action.payload.reminderTimes],
         };
       });
 

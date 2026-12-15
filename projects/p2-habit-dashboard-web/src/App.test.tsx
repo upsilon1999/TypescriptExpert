@@ -579,3 +579,164 @@ describe("P2 习惯追踪面板 — L15 企业级组件架构（视图切换 / �
     expect(container.querySelectorAll("article[data-habit-id]").length).toBe(1);
   });
 });
+
+describe("P2 习惯追踪面板 — L16 React Hook Form + Zod 复杂表单集成测试", () => {
+  let container: HTMLDivElement;
+  let root: ReturnType<typeof createRoot>;
+
+  beforeEach(() => {
+    Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
+    window.localStorage.clear();
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+    window.localStorage.clear();
+  });
+
+  it("点击“+ 新建习惯”填写完整配置并提交后，应新增卡片、刷新统计并写入 localStorage", async () => {
+    act(() => {
+      root.render(<App />);
+    });
+    expect(container.querySelectorAll("article[data-habit-id]").length).toBe(5);
+
+    // 1. 打开新建表单弹窗
+    const openCreateBtn = getRequiredElement<HTMLButtonElement>(
+      container,
+      '[data-action="open-create-habit"]',
+    );
+    act(() => {
+      openCreateBtn.click();
+    });
+    const form = getRequiredElement<HTMLFormElement>(
+      container,
+      '[data-habit-form="true"]',
+    );
+    const titleInput = getRequiredElement<HTMLInputElement>(
+      form,
+      'input[name="title"]',
+    );
+
+    // 2. 弹窗打开期间按 "/" 不应抢走焦点去搜索框
+    const searchInput = getRequiredElement<HTMLInputElement>(
+      container,
+      "#habit-search-input",
+    );
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "/", bubbles: true, cancelable: true }),
+      );
+    });
+    expect(document.activeElement).not.toBe(searchInput);
+
+    // 3. 填入合法习惯并提交
+    await act(async () => {
+      setControlledInputValue(titleInput, "每周精读 1 篇源码");
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+
+    // 4. 弹窗关闭、列表新增至 6 项、活跃习惯统计刷新、localStorage 同步落盘
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(container.querySelectorAll("article[data-habit-id]").length).toBe(6);
+    expect(container.textContent).toContain("每周精读 1 篇源码");
+    expect(container.textContent).toContain("6 项");
+    const saved = window.localStorage.getItem(HABIT_BOARD_STORAGE_KEY);
+    expect(saved).toContain("每周精读 1 篇源码");
+  });
+
+  it("点击已有卡片的“编辑”修改标题与提醒时段后，应实时更新卡片、持久化至 localStorage 且保留连胜天数", async () => {
+    act(() => {
+      root.render(<App />);
+    });
+
+    const editBtn = getRequiredElement<HTMLButtonElement>(
+      container,
+      '[data-habit-id="habit-morning-run"] [data-action="edit-habit"]',
+    );
+    act(() => {
+      editBtn.click();
+    });
+
+    const form = getRequiredElement<HTMLFormElement>(
+      container,
+      '[data-habit-form="true"]',
+    );
+    const titleInput = getRequiredElement<HTMLInputElement>(
+      form,
+      'input[name="title"]',
+    );
+    const firstReminderInput = getRequiredElement<HTMLInputElement>(
+      form,
+      '[data-reminder-input="0"]',
+    );
+    expect(titleInput.value).toBe("晨跑 30 分钟");
+    expect(firstReminderInput.value).toBe("07:00");
+
+    await act(async () => {
+      setControlledInputValue(titleInput, "晨跑 45 分钟（半马备赛）");
+      setControlledInputValue(firstReminderInput, "06:45");
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    const updatedCard = getRequiredElement<HTMLElement>(
+      container,
+      '[data-habit-id="habit-morning-run"]',
+    );
+    expect(updatedCard.textContent).toContain("晨跑 45 分钟（半马备赛）");
+    expect(updatedCard.textContent).toContain("06:45");
+    expect(updatedCard.textContent).toContain("已连续坚持 14 天");
+    const saved = window.localStorage.getItem(HABIT_BOARD_STORAGE_KEY);
+    expect(saved).toContain("晨跑 45 分钟（半马备赛）");
+    expect(saved).toContain("06:45");
+  });
+
+  it("激活搜索筛选后打开新建表单弹窗，按 / 不抢焦点且按 Escape 只关弹窗不误清激活筛选", () => {
+    act(() => {
+      root.render(<App />);
+    });
+
+    const searchInput = getRequiredElement<HTMLInputElement>(
+      container,
+      "#habit-search-input",
+    );
+    act(() => {
+      setControlledInputValue(searchInput, "番茄钟");
+    });
+    expect(container.querySelectorAll("article[data-habit-id]").length).toBe(1);
+
+    // 打开新建表单弹窗
+    const openCreateBtn = getRequiredElement<HTMLButtonElement>(
+      container,
+      '[data-action="open-create-habit"]',
+    );
+    act(() => {
+      openCreateBtn.click();
+    });
+    expect(container.querySelector('[data-habit-form="true"]')).not.toBeNull();
+
+    // 弹窗打开期间按 "/" 不应抢焦点去搜索框
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "/", bubbles: true, cancelable: true }),
+      );
+    });
+    expect(document.activeElement).not.toBe(searchInput);
+
+    // 按 Escape：应仅关闭表单弹窗，不得误清空“番茄钟”筛选条件
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(searchInput.value).toBe("番茄钟");
+    expect(container.querySelectorAll("article[data-habit-id]").length).toBe(1);
+  });
+});

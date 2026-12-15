@@ -24,13 +24,13 @@ export function DashboardHeader({
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-            Phase 2 · P2 企业级组件架构与 UI 原语面板（L15）
+            Phase 2 · P2 复杂表单工程与 Zod 强类型校验（L16）
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
             {appName}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            数据快照日期：{snapshotDate} · 通用 UI 原语 + 泛型表格 + 偏好 Context 拆包
+            数据快照日期：{snapshotDate} · React Hook Form + Zod + 通用 UI 原语 + 本地持久化
           </p>
         </div>
 
