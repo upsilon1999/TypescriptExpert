@@ -1,21 +1,31 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { BrowserRouter, MemoryRouter, Route, Routes } from "react-router";
 import {
   createLocalHabitRepository,
   type HabitRepository,
 } from "./api/habit-repository";
+import { Card } from "./components/ui/Card";
 import { DashboardPreferencesProvider } from "./context/DashboardPreferencesContext";
 import { SNAPSHOT_DATE } from "./data/mock-habits";
 import { DashboardLayout } from "./layouts/DashboardLayout";
 import { DashboardPage } from "./pages/DashboardPage";
 import { HabitDetailPage } from "./pages/HabitDetailPage";
-import { InsightsPage } from "./pages/InsightsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { HabitRepositoryProvider } from "./queries/HabitRepositoryContext";
 import { createAppQueryClient, habitKeys } from "./queries/habit-queries";
 import { HABIT_BOARD_STORAGE_KEY } from "./state/habit-storage-guard";
 import type { HabitItem } from "./types/habit";
+
+/**
+ * 路由级代码分割（Code Splitting，L18）：
+ * 将非首屏的数据图表洞察页拆分为独立懒加载 Chunk，减小首页初始加载体积。
+ */
+const LazyInsightsPage = lazy(() =>
+  import("./pages/InsightsPage").then((module) => ({
+    default: module.InsightsPage,
+  })),
+);
 
 export interface AppProps {
   /** 静态快照预览数据；传入后自动预热初始缓存并默认关闭持久化 */
@@ -23,7 +33,7 @@ export interface AppProps {
   readonly snapshotDate?: string;
   /** 本地持久化键名；传 null 时禁用 localStorage，便于测试隔离 */
   readonly storageKey?: string | null;
-  /** 异步网络延迟毫秒数（浏览器入口可传入 80ms 体验真实加载态，默认 0ms） */
+  /** 异步网络延迟毫秒数（浏览器入口由 clientEnv 注入，测试默认 0ms） */
   readonly delayMs?: number;
   /** 依赖注入：允许外部或单元测试替换为自定义异步 Repository（如模拟 500 故障） */
   readonly repository?: HabitRepository;
@@ -51,9 +61,9 @@ function RouterShell({
 }
 
 /**
- * HabitFlow 应用根装配组件（L17 升级版）：
+ * HabitFlow 应用根装配组件（L18 P2 验收版）：
  * 组合 QueryClientProvider（服务端状态）+ HabitRepositoryProvider（异步仓库接口）
- * + DashboardPreferencesProvider（客户端 UI 偏好）+ React Router v7 嵌套路由表。
+ * + DashboardPreferencesProvider（客户端 UI 偏好）+ React Router v7 嵌套路由与懒加载分包。
  */
 export function App({
   habits,
@@ -109,7 +119,24 @@ export function App({
                   }
                 />
                 <Route path="habits/:habitId" element={<HabitDetailPage />} />
-                <Route path="insights" element={<InsightsPage />} />
+                <Route
+                  path="insights"
+                  element={
+                    <Suspense
+                      fallback={
+                        <Card
+                          role="status"
+                          dataAttributes={{ "data-loading-state": "route-chunk" }}
+                          className="p-8 text-center text-sm text-slate-500"
+                        >
+                          正在按需加载数据洞察图表模块...
+                        </Card>
+                      }
+                    >
+                      <LazyInsightsPage />
+                    </Suspense>
+                  }
+                />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>

@@ -1,22 +1,19 @@
+import { useState } from "react";
 import { Link } from "react-router";
+import {
+  computeCategoryChartData,
+  HabitInsightsCharts,
+} from "../components/insights/HabitInsightsCharts";
 import { Card } from "../components/ui/Card";
 import { computeDashboardSummary } from "../data/mock-habits";
 import { useHabitRepository } from "../queries/HabitRepositoryContext";
 import { useHabitsQuery } from "../queries/habit-queries";
 import {
-  HABIT_CATEGORY_LABELS,
   HABIT_FREQUENCY_LABELS,
   resolveHabitFrequency,
   type HabitCategory,
   type HabitFrequency,
 } from "../types/habit";
-
-const CATEGORY_ORDER: readonly HabitCategory[] = [
-  "health",
-  "learning",
-  "focus",
-  "mindfulness",
-];
 
 const FREQUENCY_ORDER: readonly HabitFrequency[] = [
   "daily",
@@ -25,13 +22,17 @@ const FREQUENCY_ORDER: readonly HabitFrequency[] = [
 ];
 
 /**
- * 数据洞察路由页（/insights）：
- * 直接复用 habitKeys.lists() 缓存零重复请求聚合分类与频率统计；
- * 为 L18 引入可视化图表与交互式组件测试预留清晰页面结构。
+ * 数据洞察路由页（/insights，L18 升级版）：
+ * - 直接复用 habitKeys.lists() 缓存零重复请求；
+ * - 集成无障碍交互式 SVG 柱状图与连胜排行条形图，支持点击分类高亮联动过滤；
+ * - 在 App.tsx 中通过 React.lazy + Suspense 实现路由级按需代码分割。
  */
 export function InsightsPage() {
   const repository = useHabitRepository();
   const habitsQuery = useHabitsQuery(repository);
+  const [selectedCategory, setSelectedCategory] = useState<
+    HabitCategory | "all"
+  >("all");
 
   if (habitsQuery.isPending) {
     return (
@@ -63,6 +64,11 @@ export function InsightsPage() {
 
   const habits = habitsQuery.data;
   const summary = computeDashboardSummary(habits);
+  const categoryStats = computeCategoryChartData(habits);
+  const visibleCategoryStats =
+    selectedCategory === "all"
+      ? categoryStats
+      : categoryStats.filter((item) => item.category === selectedCategory);
 
   return (
     <section aria-label="习惯数据洞察" data-page="insights" className="space-y-6">
@@ -84,38 +90,35 @@ export function InsightsPage() {
         </Link>
       </div>
 
+      <HabitInsightsCharts
+        habits={habits}
+        selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
+      />
+
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Card>
           <h3 className="text-sm font-semibold text-slate-900">按习惯分类统计</h3>
           <div className="mt-4 space-y-3">
-            {CATEGORY_ORDER.map((category) => {
-              const items = habits.filter((h) => h.category === category);
-              const activeItems = items.filter((h) => h.status !== "paused");
-              const doneCount = activeItems.filter((h) => h.completedToday).length;
-              const rate =
-                activeItems.length === 0
-                  ? 0
-                  : Math.round((doneCount / activeItems.length) * 100);
-
-              return (
-                <div key={category} data-insight-category={category}>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-700">
-                      {HABIT_CATEGORY_LABELS[category]}（{items.length} 项）
-                    </span>
-                    <span className="text-slate-500">
-                      今日完成 {doneCount}/{activeItems.length}（{rate}%）
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full bg-indigo-500"
-                      style={{ width: `${rate}%` }}
-                    />
-                  </div>
+            {visibleCategoryStats.map((stat) => (
+              <div key={stat.category} data-insight-category={stat.category}>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-slate-700">
+                    {stat.label}（{stat.totalCount} 项）
+                  </span>
+                  <span className="text-slate-500">
+                    今日完成 {stat.completedCount}/{stat.activeCount}（
+                    {stat.ratePercent}%）
+                  </span>
                 </div>
-              );
-            })}
+                <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-indigo-500"
+                    style={{ width: `${stat.ratePercent}%` }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         </Card>
 

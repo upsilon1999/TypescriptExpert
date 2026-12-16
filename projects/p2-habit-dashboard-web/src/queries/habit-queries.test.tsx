@@ -11,6 +11,7 @@ import { INITIAL_HABITS } from "../data/mock-habits";
 import {
   createAppQueryClient,
   habitKeys,
+  useHabitDetailQuery,
   useHabitsQuery,
   useToggleCheckInMutation,
 } from "./habit-queries";
@@ -147,6 +148,61 @@ describe("TanStack Query Hooks 缓存共享与乐观回滚测试（L17）", () =
     expect(
       queryClient.getQueryData(habitKeys.detail("habit-deep-work")),
     ).toBeUndefined();
+    queryClient.clear();
+  });
+
+  it("useHabitDetailQuery 继承已过期列表缓存的 initialDataUpdatedAt 时，应先秒显旧数据同时在后台静默拉取最新详情", async () => {
+    const baseRepo = createLocalHabitRepository({
+      initialHabits: INITIAL_HABITS,
+      storageKey: null,
+      delayMs: 0,
+    });
+    const firstHabit = INITIAL_HABITS[0];
+    if (firstHabit === undefined) {
+      throw new Error("INITIAL_HABITS 不应为空");
+    }
+    const refreshedItem = {
+      ...firstHabit,
+      title: "晨跑 30 分钟（后台已刷新）",
+    };
+    const getDetailSpy = vi.fn(async () => {
+      await sleep(10);
+      return refreshedItem;
+    });
+    const repo: HabitRepository = { ...baseRepo, getHabitById: getDetailSpy };
+    const queryClient = createAppQueryClient(false);
+
+    // 模拟列表缓存是在 60 秒前拉取的（已超过 30 秒 staleTime）
+    queryClient.setQueryData(habitKeys.lists(), INITIAL_HABITS, {
+      updatedAt: Date.now() - 60_000,
+    });
+
+    function DetailReader(): ReactElement {
+      const detail = useHabitDetailQuery(repo, "habit-morning-run");
+      return <p data-title>{detail.data?.title ?? "empty"}</p>;
+    }
+
+    act(() => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <DetailReader />
+        </QueryClientProvider>,
+      );
+    });
+
+    // 首帧瞬间用列表缓存秒显，不闪 Loading
+    expect(container.querySelector("[data-title]")?.textContent).toBe(
+      "晨跑 30 分钟",
+    );
+
+    // 因 initialDataUpdatedAt 真实继承了 60 秒前的时间戳，后台自动触发一次最新拉取并更新界面
+    await act(async () => {
+      await sleep(35);
+    });
+    expect(getDetailSpy).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("[data-title]")?.textContent).toBe(
+      "晨跑 30 分钟（后台已刷新）",
+    );
     queryClient.clear();
   });
 });

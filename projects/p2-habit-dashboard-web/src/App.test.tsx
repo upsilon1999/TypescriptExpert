@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { waitFor } from "@testing-library/react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -504,11 +505,9 @@ describe("P2 习惯追踪面板 — L17 嵌套路由架构、异步缓存与乐�
         ),
       );
     });
-    await flushAsync();
 
-    const insightsPage = getRequiredElement<HTMLElement>(
-      container,
-      '[data-page="insights"]',
+    const insightsPage = await waitFor(() =>
+      getRequiredElement<HTMLElement>(container, '[data-page="insights"]'),
     );
     expect(insightsPage.textContent).toContain("数据洞察与分类分布");
     expect(insightsPage.textContent).toContain("活跃完成率 75%");

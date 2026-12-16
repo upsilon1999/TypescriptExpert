@@ -1,1 +1,23 @@
 @import "tailwindcss";
+
+/**
+ * Tailwind CSS v4 语义化设计令牌（Design Tokens）：
+ * 统一沉淀品牌主色与画布底色，避免业务组件散落硬编码色值。
+ */
+@theme {
+  --color-brand-primary: #4f46e5;
+  --color-brand-primary-hover: #4338ca;
+  --color-surface-canvas: #f8fafc;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-surface-canvas);
+  }
+
+  /* 统一键盘 Tab 焦点可见环，兼顾鼠标点击简洁与键盘无障碍可用性 */
+  :is(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+  }
+}

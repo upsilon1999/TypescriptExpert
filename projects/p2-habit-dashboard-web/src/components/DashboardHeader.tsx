@@ -30,13 +30,13 @@ export function DashboardHeader({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-              Phase 2 · P2 路由架构与服务端状态（L17）
+              Phase 2 · P2 现代前端工程架构验收版（L18）
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
               {appName}
             </h1>
             <p className="mt-1 text-sm text-slate-500">
-              数据快照日期：{snapshotDate} · React Router v7 + TanStack Query v5 + 乐观更新
+              数据快照日期：{snapshotDate} · React 19 + Router v7 + TanStack Query v5 + Testing Library
             </p>
           </div>
 
