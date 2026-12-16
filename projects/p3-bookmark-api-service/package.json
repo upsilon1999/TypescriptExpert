@@ -1,0 +1,12 @@
+{
+  "name": "@ts-expert/p3-bookmark-api-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Phase 3 实战项目 P3：书签与知识标签 REST API 服务（L19 原生 node:http 初代原型 + Docker Compose PostgreSQL 底座）",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "tsx src/index.ts"
+  }
+}

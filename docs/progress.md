@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `18 / 42` 课已通过评审（`42.9%`） |
-| **实战项目进度** | `2 / 6` 个项目已验收（`P1` 已 `ACCEPTED`；`P2` 已正式 `ACCEPTED`，完成 L18 Testing Library 组件测试、无障碍 SVG 数据图表与 Vite 环境变量/分包构建验收） |
-| **当前所处阶段** | `Phase 2 - 现代前端工程开发与组件架构`已圆满收官（`L12`–`L18` 全部 `PASSED`，`P2` 正式结项）；准备进入 `Phase 3 - Node.js 后端底层原理与轻量级 API 工程`（`L19` 启航） |
+| **总体课程进度** | `19 / 42` 课已通过评审（`45.2%`） |
+| **实战项目进度** | `2 / 6` 个项目已验收（`P1`/`P2` 已 `ACCEPTED`；`P3` 已正式启航 `IN_PROGRESS`，完成 L19 原生 `node:http` 书签 API 初代原型、Docker Compose PostgreSQL 16 容器底座与 6 条真实 HTTP 集成测试） |
+| **当前所处阶段** | `Phase 3 - Node.js 后端底层原理与轻量级 API 工程`已启航（`L19` 已 `PASSED`，`P3` 初代骨架落地） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **Phase 3 `L19`（Step 1：深度分析 — 看透 HTTP 与 Node.js 网络层：不用框架手写迷你服务器，手写 60 行原生 `node:http` 路由与 JSON 解析器并初始化 `projects/p3-bookmark-api-service` 工程；环境约定：后续 Phase 3–6 后端项目优先使用本机 Docker / Docker Compose 运行 PostgreSQL、Redis 等依赖服务）** |
-| **上次会话交接摘要** | 完成 `L18` 三步走全流程与 **Phase 2 圆满收官 / `P2` 正式结项验收 `ACCEPTED`**（独立子 Agent 两轮对抗评审：R1 `REJECTED` 82/100，触发 `B1`/`B3`/`B8`，`R1-01`~`R1-07` → 逐条彻底整改 → R2 `PASSED` 97/100，视角 A 48/50、视角 B 49/50，0 Blocker，0 Major，全部单项 ≥ 9），产出 2 个 100% 确定性独立 Demo（`L18-D01` React Testing Library + `userEvent` 面向用户行为组件测试实验室，3 条测试覆盖空校验/延迟悬停防重/500 重试；`L18-D02` 120 行 Vite `VITE_` 环境变量 Zod + `http:`/`https:` 协议白名单、Tailwind 静态扫描陷阱 vs `Record` 查表与分包体积预算实验室，共 4 组实测 Break-It Lab）、完成 `projects/p2-habit-dashboard-web` 验收升级（新增 `@testing-library/react`/`user-event`/`jest-dom`、`vitest.config.ts`、`src/test/setup.ts`、`src/vite-env.d.ts`、`src/config/env.ts`/`.test.ts`、`src/components/insights/HabitInsightsCharts.tsx`/`.test.tsx`、`src/flows/habit-checkin-flow.test.tsx`，升级 `src/index.css` `@theme` 设计令牌与 `:focus-visible`、`vite.config.ts` Rollup `manualChunks` 分包、`App.tsx` `React.lazy`+`<Suspense>` 懒加载 `InsightsPage`、`main.tsx`/`DashboardHeader`/`InsightsPage`/`habit-queries.test.tsx`/`App.test.tsx`/`README.md`，全面清偿 L17 遗留加载态与 `initialDataUpdatedAt` 边界，13 套共 64 条 Vitest/RTL 测试 + 806ms Vite 4 分包生产构建全绿），并在 `docs/glossary.md` 追加 11 组新术语至累计 272 项；全仓 `verify:all` 38 个包（36 Demo + P1 + P2）全部通过。 |
+| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **Phase 3 `L20`（Step 1：深度分析 — 轻量级现代后端框架：Fastify 路由、插件封装与请求生命周期，打印完整 Fastify 请求生命周期计时钩子 Demo，并将 `projects/p3-bookmark-api-service` 升级为 Fastify 5 服务骨架、Route/Service/Repository 分层与环境变量 Zod Fail-Fast 校验）** |
+| **上次会话交接摘要** | 完成 `L19` 三步走全流程与 **Phase 3 / `P3` 启航**（独立子 Agent 两轮对抗评审：R1 `REJECTED` 81/100，触发 `B3`/`B8`，`R1-01`~`R1-07` → 逐条彻底整改 → R2 `PASSED` 96/100，视角 A 48/50、视角 B 48/50，0 Blocker，全部单项 ≥ 9），产出 2 个零外依、100% 确定性独立 Demo（`L19-D01` 116 行原生 `node:http` 路由/JSON 解析/`200`/`201`/`204`/`400`/`404`/`405` 与 `POST` vs `DELETE` 幂等对照实验室；`L19-D02` 111 行 `Readable.from` 多字节 UTF-8 跨分片 `U+FFFD` 乱码 vs `Buffer.concat(chunks, totalBytes)` 及 `413` 体积上限实验室，共 4 组实测 Break-It Lab）、正式初始化 `projects/p3-bookmark-api-service`（含 `docker-compose.yml` PostgreSQL 16 Alpine + `pg_isready` 健康探针 + 命名卷、`.env.example`、`src/types/bookmark.ts` 零 `as` 校验与 `http:`/`https:` 白名单、`src/http/body-parser.ts` 64KB 限流与 `415`/`413`/`400`、`src/http/response.ts`、`src/server.ts` 实例隔离工厂与 `413`/`415` `Connection: close`、`src/index.ts` 端口校验 + `isShuttingDown` 防重入 + `closeIdleConnections()` 优雅停机、`src/server.test.ts` 6 条真实 HTTP 集成测试全绿），并在 `docs/glossary.md` 追加 15 组新术语至累计 287 项；全仓 `verify:all` 41 个包（38 Demo + P1 + P2 + P3）全部通过。 |
 
 ---
 
@@ -26,7 +26,7 @@
 | :---: | :--- | :---: | :---: | :---: | :--- |
 | **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `ACCEPTED` | `L11` | **已正式结项验收**：完整落地严格领域类型、不可变纯函数、可辨识联合命令分发、泛型集合、深层只读报表、Zod + 原子 JSON 持久化、零依赖 CLI 交互入口与 5 套共 29 条 Vitest 自动化单元测试 |
 | **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `ACCEPTED` | `L18` | **已正式结项验收**：完整落地 Vite 6 + React 19 + TS 5.8 严格模式 + Tailwind CSS v4 `@theme` 设计令牌 + React Router v7 嵌套路由与 `React.lazy` 代码分割 + TanStack Query v5 缓存与乐观回滚 + React Hook Form + Zod 表单与环境变量启动校验 + 无障碍交互式 SVG 数据图表 + 13 套共 64 条 Vitest / Testing Library 自动化测试与 Rollup `manualChunks` 4 分包生产构建全绿 |
-| **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `NOT_STARTED` | — | — |
+| **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `IN_PROGRESS` | `L19` | 已完成 L19 原生 `node:http` 书签 API 初代原型（64KB 流限流、零 `as` 校验、`413`/`415` `Connection: close`、防重入优雅停机、6 条真实 HTTP 集成测试）与 Docker Compose PostgreSQL 16 本地容器编排 |
 | **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `NOT_STARTED` | — | — |
 | **P5** | `projects/p5-teamflow-saas` | Phase 5 (L32–L37) | `NOT_STARTED` | — | — |
 | **P6** | `projects/p6-ai-spec-ops-platform` | Phase 6 (L38–L42) | `NOT_STARTED` | — | — |
@@ -57,7 +57,7 @@
 | Phase 2 | `L16` | 复杂表单工程：React Hook Form + Zod 强类型校验 | ✅ | ✅ | ✅ | `95/100 (R2)` | `PASSED` |
 | Phase 2 | `L17` | 路由架构与服务端状态：React Router v7 + TanStack Query | ✅ | ✅ | ✅ | `95/100 (R2)` | `PASSED` |
 | Phase 2 | `L18` | 前端质量防线：Testing Library 组件测试与样式/构建规范（P2 验收） | ✅ | ✅ | ✅ | `97/100 (R2)` | `PASSED` |
-| Phase 3 | `L19` | 看透 HTTP 与 Node.js 网络层：不用框架手写迷你服务器 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 3 | `L19` | 看透 HTTP 与 Node.js 网络层：不用框架手写迷你服务器 | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
 | Phase 3 | `L20` | 轻量级现代后端框架：Fastify 路由、插件封装与请求生命周期 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 3 | `L21` | 关系型数据库心智与 Prisma 实战：建表、关联与迁移 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 3 | `L22` | 请求校验、统一错误模型与 RESTful 分页检索 | ⬜ | ⬜ | ⬜ | — | `TODO` |
@@ -87,6 +87,8 @@
 ## 4. 会话交接日志（Session Handoff Log）
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
+
+- **Session 19（`L19` 交付 · Phase 3 与 `P3` 正式启航）**：完成 `L19` 三件套（`lessons/phase-03-backend-foundations/L19-http-and-node-network-layer/`）、2 个零外部依赖且 100% 确定性的独立 Demo（`L19-D01` 116 行原生 `node:http` 路由/JSON 解析/`200`/`201`/`204`/`400`/`404`/`405` 与 `POST` vs `DELETE` 幂等对照实验室；`L19-D02` 111 行 `Readable.from` 多字节 UTF-8 跨分片 `U+FFFD` 乱码 vs `Buffer.concat(chunks, totalBytes)` 及 `413` 限流实验室，共 4 组实测 Break-It Lab）、正式初始化 `projects/p3-bookmark-api-service`（含 `docker-compose.yml` PostgreSQL 16 Alpine + `pg_isready` 健康探针 + 命名数据卷、`.env.example`、`src/types/bookmark.ts`、`src/http/body-parser.ts`、`src/http/response.ts`、`src/server.ts`、`src/index.ts` 与 `src/server.test.ts` 6 条真实 HTTP 集成测试全绿），并在 `docs/glossary.md` 追加 15 组新术语至累计 287 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 81/100 → 逐条整改全部 `R1-01`~`R1-07` → R2 `PASSED` 96/100），全仓 `verify:all` 41 个包（38 Demo + P1 + P2 + P3）全绿。下次新会话直接启动 **`L20`**（轻量级现代后端框架：Fastify 路由、插件封装与请求生命周期，引入 Fastify 5 重构 P3 骨架与 Route/Service/Repository 分层并增加 Zod 环境变量 Fail-Fast 启动校验；继续保持后续 Phase 3–6 后端依赖优先走本地 Docker Compose）。
 
 - **Session 18（`L18` 交付 · Phase 2 圆满收官 & `P2` 正式结项验收 `ACCEPTED`）**：完成 `L18` 三件套（`lessons/phase-02-modern-frontend/L18-testing-library-styles-and-build/`）、2 个 100% 确定性独立 Demo（`L18-D01` React Testing Library + `userEvent` 面向用户行为组件测试实验室，3 条测试覆盖空校验/延迟悬停防重/500 重试；`L18-D02` 120 行 Vite `VITE_` 环境变量 Zod + `http:`/`https:` 协议白名单、Tailwind 静态扫描陷阱 vs `Record` 查表与分包体积预算实验室，共 4 组实测 Break-It Lab）、完成 `projects/p2-habit-dashboard-web` 结项验收升级（新增 `@testing-library/react`/`user-event`/`jest-dom`、`vitest.config.ts`、`src/test/setup.ts`、`src/vite-env.d.ts`、`src/config/env.ts`/`.test.ts`、`src/components/insights/HabitInsightsCharts.tsx`/`.test.tsx`、`src/flows/habit-checkin-flow.test.tsx`，升级 `src/index.css` `@theme` 与 `:focus-visible`、`vite.config.ts` Rollup `manualChunks`、`App.tsx` `React.lazy`+`<Suspense>` 懒加载 `InsightsPage`、`main.tsx`/`DashboardHeader`/`InsightsPage`/`habit-queries.test.tsx`/`App.test.tsx`/`README.md`，清偿 L17 全部测试待办，13 套共 64 条 Vitest/RTL 测试 + Vite 4 分包构建全绿），并在 `docs/glossary.md` 追加 11 组新术语至累计 272 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 82/100 → 整改全部 `R1-01`~`R1-07` → R2 `PASSED` 97/100），全仓 `verify:all` 38 个包（36 Demo + P1 + P2）全绿。下次新会话正式开启 **Phase 3**，直接启动 `L19`（看透 HTTP 与 Node.js 网络层：不用框架手写迷你服务器，并初始化 `projects/p3-bookmark-api-service` 工程；用户明确约定：后续开发后端项目优先使用本地 Docker / Docker Compose 启动 PostgreSQL、Redis 等基础设施）。
 

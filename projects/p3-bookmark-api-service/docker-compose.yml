@@ -1,0 +1,28 @@
+# Phase 3 实战项目 P3：书签与知识标签 REST API 本地基础设施编排
+# 仅用于本地开发与学习，严禁直接把默认弱密码照搬到生产环境！
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: p3-bookmark-postgres
+    restart: unless-stopped
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bookmark_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bookmark_dev_only}
+      POSTGRES_DB: ${POSTGRES_DB:-bookmark_db}
+    volumes:
+      - p3_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-bookmark_dev} -d ${POSTGRES_DB:-bookmark_db}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  p3_postgres_data:

@@ -1,0 +1,10 @@
+{
+  "name": "@ts-expert/demo-l19-d02-http-stream-buffer-and-limits",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/index.ts"
+  }
+}
