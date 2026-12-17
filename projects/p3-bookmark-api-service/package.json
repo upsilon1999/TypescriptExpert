@@ -3,10 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Phase 3 实战项目 P3：书签与知识标签 REST API 服务（L19 原生 node:http 初代原型 + Docker Compose PostgreSQL 底座）",
+  "description": "Phase 3 实战项目 P3：书签与知识标签 REST API 服务（L20 Fastify 5 分层骨架 + Zod Fail-Fast + Docker Compose PostgreSQL 底座）",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "fastify": "^5.12.10",
+    "fastify-plugin": "^5.1.0",
+    "zod": "^3.25.76"
   }
 }
