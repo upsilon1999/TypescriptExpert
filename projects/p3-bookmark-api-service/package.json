@@ -3,15 +3,24 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Phase 3 实战项目 P3：书签与知识标签 REST API 服务（L20 Fastify 5 分层骨架 + Zod Fail-Fast + Docker Compose PostgreSQL 底座）",
+  "description": "Phase 3 实战项目 P3：书签与知识标签 REST API 服务（L21 Fastify 5 + Prisma 6 + PostgreSQL 16 数据建模与仓储持久化）",
   "scripts": {
+    "db:validate": "prisma validate",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:pg": "vitest run src/repositories/prisma-bookmark-repository.pg.test.ts",
     "start": "tsx src/index.ts"
   },
   "dependencies": {
+    "@prisma/client": "^6.19.0",
     "fastify": "^5.12.10",
     "fastify-plugin": "^5.1.0",
     "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "prisma": "^6.19.0"
   }
 }

@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// 书签所有者账户（L21 建基础字段与 1:N 外键关系；L23 再通过迁移追加 passwordHash 认证字段）
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  name      String
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  bookmarks Bookmark[]
+
+  @@map("users")
+}
+
+/// 书签主表（N:1 归属 User，N:M 通过 BookmarkTag 关联 Tag）
+model Bookmark {
+  id           String        @id @default(cuid())
+  userId       String        @map("user_id")
+  title        String
+  url          String
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookmarkTags BookmarkTag[]
+
+  @@index([userId, createdAt])
+  @@map("bookmarks")
+}
+
+/// 全局标签字典表（同一标签名全局唯一，删除书签不会误删标签本身）
+model Tag {
+  id           String        @id @default(cuid())
+  name         String        @unique
+  createdAt    DateTime      @default(now()) @map("created_at")
+  bookmarkTags BookmarkTag[]
+
+  @@map("tags")
+}
+
+/// 书签与标签的多对多显式中间表（复合主键防止同一书签重复挂接同名标签）
+model BookmarkTag {
+  bookmarkId String   @map("bookmark_id")
+  tagId      String   @map("tag_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  bookmark   Bookmark @relation(fields: [bookmarkId], references: [id], onDelete: Cascade)
+  tag        Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([bookmarkId, tagId])
+  @@index([tagId])
+  @@map("bookmark_tags")
+}

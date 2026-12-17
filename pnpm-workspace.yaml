@@ -3,3 +3,8 @@ packages:
   - "projects/*"
   - "projects/*/apps/*"
   - "projects/*/packages/*"
+
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "@prisma/engines"
+  - "prisma"
