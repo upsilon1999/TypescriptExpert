@@ -1,0 +1,14 @@
+{
+  "name": "@ts-expert/demo-l22-d01-error-mapper-and-rfc7807",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "fastify": "^5.12.10",
+    "zod": "^3.25.76"
+  }
+}

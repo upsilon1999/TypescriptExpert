@@ -1,11 +1,11 @@
 # 实战项目 P3：书签与知识标签 REST API 服务 (`@ts-expert/p3-bookmark-api-service`)
 
 > **所属阶段**：Phase 3（`L19`–`L24`）
-> **当前演进阶段**：`L21` Prisma 6 + PostgreSQL 16 关系型数据库接入 — 完成 `User` / `Bookmark` / `Tag` / `BookmarkTag` 四表建模、初始迁移 SQL、`PrismaBookmarkRepository` 无缝替换内存仓储、`STORAGE_DRIVER` Fail-Fast 校验与连接池优雅释放（后续 `L22` 补全 Zod 请求校验、统一错误模型与游标分页、`L23` 接入 JWT 认证、`L24` 补全 OpenAPI 与集成测试验收）。
+> **当前演进阶段**：`L22` 请求校验、RFC 7807 统一错误模型与 RESTful 分页检索 — 完成 Zod 入参/出参双边界校验、`application/problem+json` 统一错误映射与 `500` 脱敏、`PATCH /api/bookmarks/:id` 局部更新、多标签 AND 筛选、大小写不敏感关键词搜索与 `(createdAt, id)` 复合游标分页（后续 `L23` 接入密码哈希与 JWT 认证、`L24` 补全 OpenAPI 与集成测试验收）。
 
 ---
 
-## 1. 目录结构（L21）
+## 1. 目录结构（L22）
 
 ```text
 projects/p3-bookmark-api-service/
@@ -26,28 +26,51 @@ projects/p3-bookmark-api-service/
     │   └── env.test.ts                   # 环境变量校验单元测试（5 条）
     ├── db/
     │   └── prisma.ts                     # PrismaClient 工厂函数与连接池管理说明
+    ├── errors/
+    │   ├── problem-details.ts            # RFC 7807 Problem Details、AppError 子类与 mapErrorToProblem 映射器
+    │   └── problem-details.test.ts       # 错误映射与 500 脱敏单元测试（4 条）
+    ├── schemas/
+    │   └── bookmark-schemas.ts           # Zod 入参（Params/Query/Body）与出参 DTO 裁剪 Schema
+    ├── utils/
+    │   ├── cursor.ts                     # Base64URL 复合游标 (createdAt, id) 编解码与严格校验
+    │   └── cursor.test.ts                # 游标往返与畸形游标拦截单元测试（2 条）
     ├── types/
-    │   └── bookmark.ts                   # 书签领域类型与基础运行期校验守卫（含 http/https 白名单）
+    │   └── bookmark.ts                   # 书签领域类型、分页查询与结果类型
     ├── repositories/
     │   ├── bookmark-repository.ts        # BookmarkRepository 接口与 InMemoryBookmarkRepository 实现
-    │   ├── prisma-bookmark-repository.ts # 基于 Prisma 6 的 PostgreSQL 持久化仓储实现
-    │   ├── prisma-bookmark-repository.test.ts    # 仓储契约与 P2025 错误映射单元测试（5 条）
+    │   ├── prisma-bookmark-repository.ts # 基于 Prisma 6 的多标签/关键词/游标分页与局部更新仓储
+    │   ├── prisma-bookmark-repository.test.ts    # 仓储契约、游标与 P2025 单元测试（5 条）
     │   └── prisma-bookmark-repository.pg.test.ts # 可选真实 PostgreSQL 16 端到端集成测试（RUN_PG_TESTS=1）
     ├── services/
-    │   └── bookmark-service.ts           # BookmarkService 业务逻辑层与 BookmarkNotFoundError（L21 零改动！）
+    │   └── bookmark-service.ts           # BookmarkService 业务逻辑层（列表分页/详情/创建/局部更新/删除）
     ├── plugins/
     │   └── request-timing.ts             # 基于 fastify-plugin 的全局请求耗时与 x-response-time 插件
     ├── routes/
     │   ├── health.ts                     # GET /health 路由插件
-    │   └── bookmarks.ts                  # /api/bookmarks 书签 REST 路由插件（L21 零改动！）
-    ├── app.ts                            # buildBookmarkApp() 工厂函数与统一错误映射
+    │   └── bookmarks.ts                  # /api/bookmarks 完整 REST 路由插件（GET/POST/PATCH/DELETE）
+    ├── app.ts                            # buildBookmarkApp() 工厂函数与 RFC 7807 全局错误处理器
     ├── app.test.ts                       # app.inject() + 真实 TCP 端口集成测试套件（5 条）
     └── index.ts                          # 进程入口（Fail-Fast 校验 + 驱动装配 + 优雅停机释放连接池）
 ```
 
 ---
 
-## 2. 本地校验与启动命令
+## 2. REST API 端点速览（L22）
+
+| 方法与路径 | 功能说明 | 典型查询/请求参数 | 成功状态码 |
+| :--- | :--- | :--- | :---: |
+| `GET /health` | 服务健康探针 | 无 | `200` |
+| `GET /api/bookmarks` | 多标签筛选 + 关键词搜索 + 游标分页 | `?tags=ts,backend&q=prisma&limit=10&cursor=<token>`（兼容 `?tag=ts`） | `200` |
+| `POST /api/bookmarks` | 创建书签（自动去重标签） | `{ "title": "...", "url": "https://...", "tags": ["ts"] }` | `201` |
+| `GET /api/bookmarks/:id` | 获取单条书签详情 | 路径参数 `:id` | `200` |
+| `PATCH /api/bookmarks/:id` | 局部更新书签（至少传 1 个字段） | `{ "title"?: "...", "url"?: "...", "tags"?: [...] }` | `200` |
+| `DELETE /api/bookmarks/:id` | 幂等删除书签 | 路径参数 `:id` | `204` |
+
+> 所有错误响应均严格遵循 **RFC 7807 Problem Details**，返回 `Content-Type: application/problem+json; charset=utf-8`。
+
+---
+
+## 3. 本地校验与启动命令
 
 在仓库根目录执行：
 
@@ -58,7 +81,7 @@ pnpm --filter @ts-expert/p3-bookmark-api-service run db:generate
 # 2. TypeScript 严格模式类型检查
 pnpm --filter @ts-expert/p3-bookmark-api-service run typecheck
 
-# 3. 运行 Vitest 自动化测试（15 条离线单测与集成测试）
+# 3. 运行 Vitest 自动化测试（21 条离线单测与集成测试）
 pnpm --filter @ts-expert/p3-bookmark-api-service run test
 
 # 4. 默认零依赖内存模式启动 Fastify 5 服务（http://127.0.0.1:3000）
@@ -67,7 +90,7 @@ pnpm --filter @ts-expert/p3-bookmark-api-service run start
 
 ---
 
-## 3. 连接本地 Docker PostgreSQL 16 并执行迁移
+## 4. 连接本地 Docker PostgreSQL 16 并执行迁移
 
 需先在本机启动 Docker Desktop，然后在 `projects/p3-bookmark-api-service` 目录下执行：
 
@@ -87,7 +110,7 @@ $env:RUN_PG_TESTS="1"
 $env:DATABASE_URL="postgresql://bookmark_dev:bookmark_dev_only@127.0.0.1:5432/bookmark_db?schema=public"
 pnpm --filter @ts-expert/p3-bookmark-api-service run test:pg
 
-# 5. 以 Prisma + PostgreSQL 模式启动服务（注意：tsx src/index.ts 不会自动读取 .env，需在当前终端显式注入 DATABASE_URL 与 STORAGE_DRIVER；停机时自动调用 prisma.$disconnect() 释放连接池）
+# 5. 以 Prisma + PostgreSQL 模式启动服务
 $env:STORAGE_DRIVER="prisma"
 $env:DATABASE_URL="postgresql://bookmark_dev:bookmark_dev_only@127.0.0.1:5432/bookmark_db?schema=public"
 pnpm --filter @ts-expert/p3-bookmark-api-service run start

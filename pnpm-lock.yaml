@@ -418,6 +418,17 @@ importers:
         specifier: ^6.19.0
         version: 6.19.3(typescript@5.9.3)
 
+  demos/L22-D01-error-mapper-and-rfc7807:
+    dependencies:
+      fastify:
+        specifier: ^5.12.10
+        version: 5.12.10
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
+
+  demos/L22-D02-cursor-vs-offset-pagination: {}
+
   projects/p1-cli-expense-tracker:
     dependencies:
       zod:

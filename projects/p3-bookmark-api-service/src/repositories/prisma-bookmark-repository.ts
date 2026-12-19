@@ -1,5 +1,12 @@
 import { Prisma } from "../../generated/prisma/index.js";
-import type { BookmarkRecord, CreateBookmarkInput } from "../types/bookmark.js";
+import type {
+  BookmarkRecord,
+  CreateBookmarkInput,
+  ListBookmarksQuery,
+  PaginatedBookmarksResult,
+  UpdateBookmarkInput,
+} from "../types/bookmark.js";
+import { encodeBookmarkCursor } from "../utils/cursor.js";
 import type { BookmarkRepository } from "./bookmark-repository.js";
 
 export interface BookmarkWithTagsRow {
@@ -37,7 +44,8 @@ export interface BookmarkPrismaClient {
   readonly bookmark: {
     findMany(args: {
       where: Prisma.BookmarkWhereInput;
-      orderBy: { createdAt: "asc" };
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }];
+      take: number;
       include: BookmarkIncludeConfig;
     }): Promise<BookmarkWithTagsRow[]>;
     findUnique(args: {
@@ -50,6 +58,25 @@ export interface BookmarkPrismaClient {
         title: string;
         url: string;
         bookmarkTags: {
+          create: {
+            tag: {
+              connectOrCreate: {
+                where: { name: string };
+                create: { name: string };
+              };
+            };
+          }[];
+        };
+      };
+      include: BookmarkIncludeConfig;
+    }): Promise<BookmarkWithTagsRow>;
+    update(args: {
+      where: { id: string };
+      data: {
+        title?: string;
+        url?: string;
+        bookmarkTags?: {
+          deleteMany: Record<string, never>;
           create: {
             tag: {
               connectOrCreate: {
@@ -98,9 +125,21 @@ function isPrismaNotFoundError(error: unknown): boolean {
   return false;
 }
 
+function buildTagConnectOrCreate(tags: readonly string[]) {
+  const uniqueTags = Array.from(new Set(tags));
+  return uniqueTags.map((name) => ({
+    tag: {
+      connectOrCreate: {
+        where: { name },
+        create: { name },
+      },
+    },
+  }));
+}
+
 /**
  * 基于 Prisma 6 + PostgreSQL 16 的真实数据库仓储实现。
- * 严格实现 L20 定义的 BookmarkRepository 契约，从而在不改一行 Route/Service 代码的前提下完成落库切换。
+ * 支持多标签 AND 筛选、大小写不敏感关键词检索、(createdAt DESC, id DESC) 游标分页与局部更新。
  */
 export class PrismaBookmarkRepository implements BookmarkRepository {
   private readonly defaultOwnerEmail: string;
@@ -115,7 +154,7 @@ export class PrismaBookmarkRepository implements BookmarkRepository {
   }
 
   /**
-   * L21 尚未引入多用户登录（L23 实现），先通过幂等 upsert 保证默认归属用户存在，满足 User -> Bookmark 外键约束。
+   * L21–L22 尚未引入多用户登录（L23 实现），先通过幂等 upsert 保证默认归属用户存在，满足外键约束。
    */
   private async ensureDefaultOwnerId(): Promise<string> {
     const owner = await this.prisma.user.upsert({
@@ -130,20 +169,66 @@ export class PrismaBookmarkRepository implements BookmarkRepository {
     return owner.id;
   }
 
-  async findAll(tagFilter?: string): Promise<readonly BookmarkRecord[]> {
-    const normalizedTag = tagFilter?.trim();
+  async findPage(query: ListBookmarksQuery): Promise<PaginatedBookmarksResult> {
+    const andConditions: Prisma.BookmarkWhereInput[] = [];
+
+    for (const tagName of query.tags) {
+      andConditions.push({
+        bookmarkTags: { some: { tag: { name: tagName } } },
+      });
+    }
+
+    if (query.q !== undefined && query.q.length > 0) {
+      andConditions.push({
+        OR: [
+          { title: { contains: query.q, mode: "insensitive" } },
+          { url: { contains: query.q, mode: "insensitive" } },
+        ],
+      });
+    }
+
+    if (query.cursor !== undefined) {
+      const cursorDate = new Date(query.cursor.createdAt);
+      andConditions.push({
+        OR: [
+          { createdAt: { lt: cursorDate } },
+          {
+            AND: [
+              { createdAt: { equals: cursorDate } },
+              { id: { lt: query.cursor.id } },
+            ],
+          },
+        ],
+      });
+    }
+
     const where: Prisma.BookmarkWhereInput =
-      normalizedTag !== undefined && normalizedTag.length > 0
-        ? { bookmarkTags: { some: { tag: { name: normalizedTag } } } }
-        : {};
+      andConditions.length > 0 ? { AND: andConditions } : {};
 
     const rows = await this.prisma.bookmark.findMany({
       where,
-      orderBy: { createdAt: "asc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: query.limit + 1,
       include: BOOKMARK_INCLUDE,
     });
 
-    return rows.map(toBookmarkRecord);
+    const hasMore = rows.length > query.limit;
+    const sliced = hasMore ? rows.slice(0, query.limit) : rows;
+    const items = sliced.map(toBookmarkRecord);
+    const lastItem = items.at(-1);
+    const nextCursor =
+      hasMore && lastItem !== undefined
+        ? encodeBookmarkCursor({ createdAt: lastItem.createdAt, id: lastItem.id })
+        : null;
+
+    return {
+      items,
+      pageInfo: {
+        limit: query.limit,
+        hasMore,
+        nextCursor,
+      },
+    };
   }
 
   async findById(id: string): Promise<BookmarkRecord | null> {
@@ -157,28 +242,60 @@ export class PrismaBookmarkRepository implements BookmarkRepository {
 
   async create(input: CreateBookmarkInput): Promise<BookmarkRecord> {
     const ownerId = await this.ensureDefaultOwnerId();
-    // 防御性去重：即使上层绕过校验直接调用 Repository，也不会因重复标签撞上复合主键冲突
-    const uniqueTags = Array.from(new Set(input.tags));
     const row = await this.prisma.bookmark.create({
       data: {
         userId: ownerId,
         title: input.title,
         url: input.url,
         bookmarkTags: {
-          create: uniqueTags.map((name) => ({
-            tag: {
-              connectOrCreate: {
-                where: { name },
-                create: { name },
-              },
-            },
-          })),
+          create: buildTagConnectOrCreate(input.tags),
         },
       },
       include: BOOKMARK_INCLUDE,
     });
 
     return toBookmarkRecord(row);
+  }
+
+  async updateById(
+    id: string,
+    input: UpdateBookmarkInput,
+  ): Promise<BookmarkRecord | null> {
+    const data: {
+      title?: string;
+      url?: string;
+      bookmarkTags?: {
+        deleteMany: Record<string, never>;
+        create: ReturnType<typeof buildTagConnectOrCreate>;
+      };
+    } = {};
+
+    if (input.title !== undefined) {
+      data.title = input.title;
+    }
+    if (input.url !== undefined) {
+      data.url = input.url;
+    }
+    if (input.tags !== undefined) {
+      data.bookmarkTags = {
+        deleteMany: {},
+        create: buildTagConnectOrCreate(input.tags),
+      };
+    }
+
+    try {
+      const row = await this.prisma.bookmark.update({
+        where: { id },
+        data,
+        include: BOOKMARK_INCLUDE,
+      });
+      return toBookmarkRecord(row);
+    } catch (error: unknown) {
+      if (isPrismaNotFoundError(error)) {
+        return null;
+      }
+      throw error;
+    }
   }
 
   async deleteById(id: string): Promise<boolean> {

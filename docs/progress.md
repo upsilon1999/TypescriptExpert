@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `21 / 42` 课已通过评审（`50.0%`） |
-| **实战项目进度** | `2 / 6` 个项目已验收（`P1`/`P2` 已 `ACCEPTED`；`P3` `IN_PROGRESS`：L21 已完成 Prisma 6 + PostgreSQL 16 四表建模、初始迁移 SQL、`PrismaBookmarkRepository` 无缝替换内存仓储、`STORAGE_DRIVER` Fail-Fast 校验与 15 条自动化测试） |
-| **当前所处阶段** | `Phase 3 - Node.js 后端底层原理与轻量级 API 工程`（`L19`–`L21` 已 `PASSED`，`P3` 已具备 Fastify 5 + Prisma 6 + PostgreSQL 16 持久化底座） |
+| **总体课程进度** | `22 / 42` 课已通过评审（`52.4%`） |
+| **实战项目进度** | `2 / 6` 个项目已验收（`P1`/`P2` 已 `ACCEPTED`；`P3` `IN_PROGRESS`：L22 已完成 Zod 入参/出参双边界校验、RFC 7807 `application/problem+json` 全局错误映射与 `500` 脱敏、`PATCH` 局部更新、多标签 `AND` 筛选、大小写不敏感搜索、`(createdAt, id)` 复合游标分页与 21 条自动化测试） |
+| **当前所处阶段** | `Phase 3 - Node.js 后端底层原理与轻量级 API 工程`（`L19`–`L22` 已 `PASSED`，`P3` 已具备完整 RESTful 校验、统一错误模型与游标分页检索能力） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **Phase 3 `L22`（Step 1：深度分析 — 请求校验、统一错误模型与 RESTful 分页检索：用 Zod 接管 P3 入参/出参校验、落地 RFC 7807 统一错误信封，并实现多标签筛选、关键词搜索与游标分页）** |
-| **上次会话交接摘要** | 完成 `L21` 三步走全流程（独立子 Agent 两轮对抗评审：R1 `REJECTED` 86/100，触发 `B3`/`B8`，`R1-01`~`R1-04` → 逐条整改 → R2 `PASSED` 98/100，视角 A 49/50、视角 B 49/50，0 Blocker，全部单项 `>= 9`），产出 2 个基于真实 Prisma 6 的离线独立 Demo（`L21-D01` 关系约束/`P2002`/`P2003`/级联删除实验室、`L21-D02` 118 行 N+1 爆炸 9 次/17 次 vs `include` 恒定 3 次实验室，含 2 组实测 Break-It Lab）、将 `projects/p3-bookmark-api-service` 升级为 Prisma 6 + PostgreSQL 16 四表模型（`User`/`Bookmark`/`Tag`/`BookmarkTag`、`migration.sql`、`PrismaBookmarkRepository` 零改 `Route`/`Service`、`STORAGE_DRIVER` 跨字段 Fail-Fast、停机 `$disconnect()`、15 条单测全绿 + 1 条可选真库 `test:pg`），在 `pnpm-workspace.yaml` 配置 `onlyBuiltDependencies` 兼容 pnpm v10 + Prisma 6，并在 `docs/glossary.md` 追加 12 组新术语至累计 307 项。 |
+| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **Phase 3 `L23`（Step 1：深度分析 — 认证与安全基线：密码哈希、JWT 与 Refresh Token 机制，为 P3 实现注册、登录、Token 刷新与私有书签归属隔离）** |
+| **上次会话交接摘要** | 完成 `L22` 三步走全流程（独立子 Agent 两轮对抗评审：R1 `REJECTED` 87/100，触发 `B8`，`R1-01`~`R1-05` → 逐条整改 → R2 `PASSED` 97/100，视角 A 49/50、视角 B 48/50，0 Blocker，全部单项 `>= 9`），产出 2 个零外部依赖独立 Demo（`L22-D01` 126 行 RFC 7807 全局错误映射与出参 DTO 脱敏实验室、`L22-D02` 123 行 Offset 插入漂移/深分页 vs `(createdAt, id)` + `limit + 1` 游标分页实验室，共 4 组实测 Break-It Lab）、升级 `projects/p3-bookmark-api-service`（新增 `src/errors/problem-details.ts`/`.test.ts`、`src/utils/cursor.ts`/`.test.ts`、`src/schemas/bookmark-schemas.ts`，升级 `types`/`repositories`/`services`/`routes`/`app` 实现 Zod 双边界校验、`application/problem+json`、`PATCH /:id` 局部更新、多标签 `AND`、大小写不敏感关键词搜索与游标分页，21 条离线单测与集成测试全绿），并在 `docs/glossary.md` 追加 9 组新术语至累计 316 项。 |
 
 ---
 
@@ -26,7 +26,7 @@
 | :---: | :--- | :---: | :---: | :---: | :--- |
 | **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `ACCEPTED` | `L11` | **已正式结项验收**：完整落地严格领域类型、不可变纯函数、可辨识联合命令分发、泛型集合、深层只读报表、Zod + 原子 JSON 持久化、零依赖 CLI 交互入口与 5 套共 29 条 Vitest 自动化单元测试 |
 | **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `ACCEPTED` | `L18` | **已正式结项验收**：完整落地 Vite 6 + React 19 + TS 5.8 严格模式 + Tailwind CSS v4 `@theme` 设计令牌 + React Router v7 嵌套路由与 `React.lazy` 代码分割 + TanStack Query v5 缓存与乐观回滚 + React Hook Form + Zod 表单与环境变量启动校验 + 无障碍交互式 SVG 数据图表 + 13 套共 64 条 Vitest / Testing Library 自动化测试与 Rollup `manualChunks` 4 分包生产构建全绿 |
-| **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `IN_PROGRESS` | `L21` | 已完成 Fastify 5 分层骨架 + Prisma 6 + PostgreSQL 16 四表建模（`User`/`Bookmark`/`Tag`/`BookmarkTag`）、初始迁移 SQL、`PrismaBookmarkRepository` 无缝替换内存仓储、`STORAGE_DRIVER` 跨字段 Fail-Fast、连接池优雅释放与 15 条离线单测 + 可选真库 `test:pg` |
+| **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `IN_PROGRESS` | `L22` | 已完成 Fastify 5 分层 + Prisma 6/PG 16 四表建模 + Zod 入参/出参双边界校验 + RFC 7807 统一错误模型与 `500` 脱敏 + `PATCH` 局部更新 + 多标签 `AND`/关键词/游标分页检索与 21 条离线单测 + 可选真库 `test:pg` |
 | **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `NOT_STARTED` | — | — |
 | **P5** | `projects/p5-teamflow-saas` | Phase 5 (L32–L37) | `NOT_STARTED` | — | — |
 | **P6** | `projects/p6-ai-spec-ops-platform` | Phase 6 (L38–L42) | `NOT_STARTED` | — | — |
@@ -60,7 +60,7 @@
 | Phase 3 | `L19` | 看透 HTTP 与 Node.js 网络层：不用框架手写迷你服务器 | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
 | Phase 3 | `L20` | 轻量级现代后端框架：Fastify 路由、插件封装与请求生命周期 | ✅ | ✅ | ✅ | `90/100 (R2)` | `PASSED` |
 | Phase 3 | `L21` | 关系型数据库心智与 Prisma 实战：建表、关联与迁移 | ✅ | ✅ | ✅ | `98/100 (R2)` | `PASSED` |
-| Phase 3 | `L22` | 请求校验、统一错误模型与 RESTful 分页检索 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 3 | `L22` | 请求校验、统一错误模型与 RESTful 分页检索 | ✅ | ✅ | ✅ | `97/100 (R2)` | `PASSED` |
 | Phase 3 | `L23` | 认证与安全基线：密码哈希、JWT 与 Refresh Token 机制 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 3 | `L24` | OpenAPI 契约文档与后端集成测试闭环（P3 验收） | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 4 | `L25` | 为什么中大型团队选择 NestJS？控制反转（IoC）与依赖注入（DI）本质 | ⬜ | ⬜ | ⬜ | — | `TODO` |
@@ -87,6 +87,8 @@
 ## 4. 会话交接日志（Session Handoff Log）
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
+
+- **Session 22（`L22` 交付 · `P3` 双边界校验、RFC 7807 与游标分页检索落地）**：完成 `L22` 三件套（`lessons/phase-03-backend-foundations/L22-validation-errors-and-pagination/`）、2 个零外部依赖独立 Demo（`L22-D01` 126 行 RFC 7807 全局错误映射与出参 DTO 脱敏实验室、`L22-D02` 123 行 Offset 插入漂移/深分页 vs `(createdAt, id)` + `limit + 1` 游标分页实验室，共 4 组实测 Break-It Lab）、升级 `projects/p3-bookmark-api-service`（新增 `src/errors/problem-details.ts`/`.test.ts`、`src/utils/cursor.ts`/`.test.ts`、`src/schemas/bookmark-schemas.ts`，全面接入 Zod 入参/出参 DTO 校验、`application/problem+json` 全局错误处理与 `500` 脱敏、新增 `PATCH /api/bookmarks/:id` 局部更新、实现多标签 `AND` 筛选、大小写不敏感关键词搜索与 Base64URL 复合游标分页，双仓储与 HTTP 集成共 21 条离线测试全绿），并在 `docs/glossary.md` 追加 9 组新术语至累计 316 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 87/100，触发 `B8` → 整改全部 `R1-01`~`R1-05` → R2 `PASSED` 97/100）。下次新会话直接启动 **`L23`**（认证与安全基线：密码哈希、JWT 与 Refresh Token 机制，为 P3 增加注册、登录、Token 刷新与私有书签归属隔离）。
 
 - **Session 21（`L21` 交付 · 进度过半 `50.0%` · `P3` Prisma 6 + PostgreSQL 16 建模与持久化落地）**：完成 `L21` 三件套（`lessons/phase-03-backend-foundations/L21-relational-db-and-prisma/`）、2 个基于真实 Prisma 6 的离线独立 Demo（`L21-D01` 108 行关系约束/`P2002`/`P2003`/级联删除实验室、`L21-D02` 118 行 N+1 爆炸 9 次/17 次 vs `include` 恒定 3 次实验室，均配置 `output = "../generated/prisma"` 隔离 Monorepo 客户端，含 2 组实测 Break-It Lab）、升级 `projects/p3-bookmark-api-service`（新增 `prisma/schema.prisma` 四表模型 `User`/`Bookmark`/`Tag`/`BookmarkTag`、`prisma/migrations/20261217000000_init_bookmark_schema/migration.sql`、`src/db/prisma.ts`、`src/repositories/prisma-bookmark-repository.ts` 零修改 `Route`/`Service` 并复用 `BOOKMARK_INCLUDE` 与去重、`prisma-bookmark-repository.test.ts` 5 条单测、`prisma-bookmark-repository.pg.test.ts` 可选真库测试，升级 `env.ts`/`.test.ts` 支持 `STORAGE_DRIVER` 跨字段 Fail-Fast 与 `index.ts` 停机 `$disconnect()`，15 条单测全绿），在根 `pnpm-workspace.yaml` 增加 `onlyBuiltDependencies` 兼容 pnpm v10 + Prisma 6，并在 `docs/glossary.md` 追加 12 组新术语至累计 307 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 86/100 → 整改 `R1-01`~`R1-04` → R2 `PASSED` 98/100）。下次新会话直接启动 **`L22`**（请求校验、统一错误模型与 RESTful 分页检索：用 Zod 接管 P3 路由入参/出参校验、落地 RFC 7807 统一错误模型并实现多标签筛选、关键词搜索与游标分页）。
 

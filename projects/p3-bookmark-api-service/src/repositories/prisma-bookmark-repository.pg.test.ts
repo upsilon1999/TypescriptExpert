@@ -22,8 +22,8 @@ describe.runIf(shouldRunPgTests)(
       await prisma.$disconnect();
     });
 
-    it("应完成真实 PostgreSQL 建库写入、标签筛选与幂等删除（含级联清理中间表）", async () => {
-      const uniqueTag = `l21-pg-${Date.now()}`;
+    it("应完成真实 PostgreSQL 建库写入、多标签检索、局部更新与幂等删除", async () => {
+      const uniqueTag = `l22-pg-${Date.now()}`;
       const created = await repo.create({
         title: "真实 PostgreSQL 集成书签",
         url: "https://www.postgresql.org/",
@@ -32,11 +32,20 @@ describe.runIf(shouldRunPgTests)(
 
       expect(created.tags).toEqual([uniqueTag, "prisma"].sort());
 
-      const filtered = await repo.findAll(uniqueTag);
-      expect(filtered.some((item) => item.id === created.id)).toBe(true);
+      const page = await repo.findPage({
+        q: "postgresql",
+        tags: [uniqueTag, "prisma"],
+        limit: 10,
+      });
+      expect(page.items.some((item) => item.id === created.id)).toBe(true);
+
+      const updated = await repo.updateById(created.id, {
+        title: "更新后的 PostgreSQL 书签",
+      });
+      expect(updated?.title).toBe("更新后的 PostgreSQL 书签");
 
       const found = await repo.findById(created.id);
-      expect(found?.id).toBe(created.id);
+      expect(found?.title).toBe("更新后的 PostgreSQL 书签");
 
       expect(await repo.deleteById(created.id)).toBe(true);
       expect(await repo.deleteById(created.id)).toBe(false);
