@@ -345,3 +345,12 @@
 | `L23` | 跨源资源共享 | CORS / `Access-Control-Allow-Origin` | 浏览器控制网页能否读取不同协议/域名/端口后端响应的安全规则，由后端响应头声明允许访问的源站 | 当接口需要携带 Cookie 等凭据时，绝不可配置 `*`，必须显式配置前端域名白名单 |
 | `L23` | 跨站请求伪造与安全 Cookie 属性 | CSRF / `HttpOnly` / `Secure` / `SameSite` | CSRF 是恶意网站诱骗浏览器自动携带 Cookie 向目标站发伪造请求；`HttpOnly` 防 JS 偷取，`Secure` 限 HTTPS，`SameSite` 防跨站携带 | 短命 Access Token 可存前端内存，长命 Refresh Token 生产中优先存 `HttpOnly; Secure; SameSite=Strict` Cookie |
 | `L23` | 账号枚举防护 | Account Enumeration Protection | 登录失败时不区分“邮箱不存在”和“密码错误”，统一返回相同 `401` 提示，并对不存在邮箱补做虚拟慢哈希缩小耗时差 | 防止攻击者批量试探接口报错文案或响应耗时，从而收割平台已注册用户邮箱名单 |
+| `L24` | OpenAPI 规范 | OpenAPI Specification / OAS 3.1 | 国际通用的 REST API 机器可读说明书标准（JSON/YAML），精准描述路径、方法、入参、出参、状态码与认证方式 | 应从代码/Zod 自动生成而非手写维护，同时仍需人工写清 `summary` 与业务语义 `description` |
+| `L24` | Swagger UI | Swagger UI | 直接读取 OpenAPI JSON 并在浏览器中渲染出交互式接口目录与在线调试面板的工具 | 配置 `bearerAuth` 后在 Authorize 弹窗只需粘贴纯 Token 字符串，切勿重复手写 `Bearer ` 前缀 |
+| `L24` | 契约漂移与单一真相源 | Contract Drift / Single Source of Truth (SSOT) | 代码改动但文档未同步导致文档过期叫契约漂移；让运行时校验与 OpenAPI 文档共用同一份 Zod Schema 即单一真相源 | 在 Fastify 中应通过 `config.openapi` + `@fastify/swagger` `transform` 编译，避免与 AJV 校验冲突 |
+| `L24` | JSON Schema | JSON Schema | 描述 JSON 数据结构、字段类型、必填项与边界约束的通用标准格式，是 OpenAPI 3.1 的底层基石 | Zod 的动态 `.refine()`/`.transform()` 回调无法无损转为静态 JSON Schema，复杂规则仍需 Zod 运行时兜底 |
+| `L24` | 安全方案定义 | Security Scheme / `bearerAuth` | 在 OpenAPI `components.securitySchemes` 中声明认证方式（如 HTTP Bearer JWT），并在需鉴权路由标注 `security` | 漏标 `security` 会导致 Swagger UI 调用受保护接口时不自动附加 `Authorization` 请求头 |
+| `L24` | 进程内请求注入 | In-Process Injection / `fastify.inject()` / `light-my-request` | 不绑定操作系统 TCP 端口、直接在进程内存中将完整 HTTP 请求注入 Fastify 管道并获取响应的测试技术 | 零 `EADDRINUSE` 端口冲突且毫秒级执行，但跳过真实网卡与 TLS，需配合少量真实监听/E2E 测试互补 |
+| `L24` | 后端集成测试 | Backend Integration Testing | 将路由、插件钩子、校验层、服务层、仓储层与全局错误映射串联验证的测试，专门捕捉模块拼接缝隙缺陷 | 严禁把核心 Service 全部 Mock 掉假装集成测试，否则测不到真实协作与错误格式映射 |
+| `L24` | 测试数据隔离与不稳定测试 | Test Isolation / Flaky Test | 每个测试用例运行在彼此独立的干净初始状态叫测试隔离；因共享状态导致“有时过、有时挂”的测试叫不稳定测试 | 内存测试每个用例独立建 `app` 并 `afterEach` 关闭；真实测试库需用唯一前缀或清表策略彻底防串味 |
+| `L24` | 测试夹具工厂 | Test Fixture Factory | 集中封装创建测试用户、Bearer 请求头、业务数据与受追踪 `app` 回收逻辑的辅助工具函数集合 | 既消除重复样板代码，又保证在 `afterEach` 中自动 `close()`，杜绝测试资源泄漏 |

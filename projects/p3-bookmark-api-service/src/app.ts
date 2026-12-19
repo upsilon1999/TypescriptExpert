@@ -6,6 +6,7 @@ import {
   mapErrorToProblem,
 } from "./errors/problem-details.js";
 import { authenticatePlugin } from "./plugins/authenticate.js";
+import { openapiPlugin } from "./plugins/openapi.js";
 import { requestTimingPlugin } from "./plugins/request-timing.js";
 import {
   type AuthRepository,
@@ -29,6 +30,7 @@ export interface BuildBookmarkAppOptions {
   readonly jwtAccessSecret?: string;
   readonly jwtAccessTtlSeconds?: number;
   readonly refreshTokenTtlDays?: number;
+  readonly enableSwaggerUi?: boolean;
 }
 
 export function buildBookmarkApp(
@@ -56,6 +58,11 @@ export function buildBookmarkApp(
   // 注册全局公共插件（均通过 fp() 打破封装）
   void app.register(requestTimingPlugin);
   void app.register(authenticatePlugin, { jwtAccessSecret });
+  void app.register(openapiPlugin, {
+    ...(options?.enableSwaggerUi !== undefined
+      ? { enableSwaggerUi: options.enableSwaggerUi }
+      : {}),
+  });
 
   // 统一错误收口：映射为 RFC 7807 Problem Details (application/problem+json)
   app.setErrorHandler((error, request, reply) => {

@@ -124,7 +124,7 @@ function normalizeTagList(rawTag?: string, rawTags?: string | readonly string[])
   return deduped;
 }
 
-const rawListBookmarksQuerySchema = z.object({
+export const rawListBookmarksQuerySchema = z.object({
   q: z.string().trim().max(100, "搜索关键词长度不能超过 100 个字符").optional(),
   tag: z.string().trim().optional(),
   tags: z.union([z.string(), z.array(z.string())]).optional(),

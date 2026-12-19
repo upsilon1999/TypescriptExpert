@@ -1,11 +1,11 @@
 # 实战项目 P3：书签与知识标签 REST API 服务 (`@ts-expert/p3-bookmark-api-service`)
 
 > **所属阶段**：Phase 3（`L19`–`L24`）
-> **当前演进阶段**：`L23` 认证与安全基线 — 完成 `scrypt` 随机盐慢哈希 + `timingSafeEqual`、HS256 短命 Access Token、高熵 Refresh Token 哈希持久化 + Rotation 轮换 + Reuse Detection 整族吊销、生产密钥 Fail-Fast 强校验、`/api/auth/*` 认证路由与私有书签归属隔离（防 BOLA/IDOR）（后续 `L24` 补全 OpenAPI 3.1 文档与端到端集成测试验收）。
+> **当前演进阶段**：`L24` **正式结项验收版（ACCEPTED）** — 完整落地 Fastify 5 分层架构 + Prisma 6 / PostgreSQL 16 五表建模 + Zod 双边界校验 + RFC 7807 Problem Details + Base64URL 复合游标分页 + `scrypt`/HS256/原子 Refresh 轮换与 BOLA 归属隔离 + **Zod 单一真相源自动编译 OpenAPI 3.1.0 (`/docs/json`) 与交互式 Swagger UI (`/docs`) + 10 套共 34 条离线自动化测试 & 2 套可选真实 PostgreSQL 测试库集成测试**。
 
 ---
 
-## 1. 目录结构（L23）
+## 1. 目录结构（L24 结项版）
 
 ```text
 projects/p3-bookmark-api-service/
@@ -13,7 +13,7 @@ projects/p3-bookmark-api-service/
 ├── tsconfig.json                         # 继承根目录 tsconfig.base.json 全严格模式
 ├── docker-compose.yml                    # PostgreSQL 16 Alpine 本地容器编排（含数据卷与健康检查）
 ├── .env.example                          # 本地开发环境变量模板（含 JWT_ACCESS_SECRET 与 DATABASE_URL）
-├── README.md                             # 本说明文档
+├── README.md                             # 本结项说明与验收文档
 ├── prisma/
 │   ├── schema.prisma                     # PostgreSQL 16 五表模型（User / RefreshToken / Bookmark / Tag / BookmarkTag）
 │   └── migrations/
@@ -45,34 +45,47 @@ projects/p3-bookmark-api-service/
     │   └── bookmark.ts                   # 书签领域类型、分页查询与结果类型
     ├── repositories/
     │   ├── auth-repository.ts            # AuthRepository 接口与 InMemoryAuthRepository
-    │   ├── prisma-auth-repository.ts     # PrismaAuthRepository（用户与 RefreshToken 持久化）
+    │   ├── prisma-auth-repository.ts     # PrismaAuthRepository（含原子条件消费 Refresh Token）
     │   ├── prisma-auth-repository.test.ts        # 认证仓储单元测试（2 条）
     │   ├── bookmark-repository.ts        # BookmarkRepository 接口（全方法绑定 userId）与内存实现
     │   ├── prisma-bookmark-repository.ts # 基于 Prisma 6 的私有书签归属隔离与游标分页仓储
     │   ├── prisma-bookmark-repository.test.ts    # 书签仓储归属隔离与游标单元测试（5 条）
-    │   └── prisma-bookmark-repository.pg.test.ts # 可选真实 PostgreSQL 16 集成测试（RUN_PG_TESTS=1）
+    │   └── prisma-bookmark-repository.pg.test.ts # 可选真实 PostgreSQL 16 仓储测试（RUN_PG_TESTS=1）
     ├── services/
     │   ├── auth-service.ts               # 注册/登录/防枚举/刷新轮换/重放吊销整族/登出服务
     │   └── bookmark-service.ts           # 书签业务服务层（所有操作限定在当前 userId 名下）
     ├── plugins/
     │   ├── authenticate.ts               # 基于 fp() 的全局 requireAuth 钩子与 request.authUser 装饰
+    │   ├── openapi.ts                    # 基于 fp() 的 OpenAPI 3.1.0 + Swagger UI (/docs) 单一真相源插件
     │   └── request-timing.ts             # 基于 fp() 的全局请求耗时与 x-response-time 插件
     ├── routes/
-    │   ├── health.ts                     # GET /health 路由插件
-    │   ├── auth.ts                       # /api/auth/* 认证路由插件
-    │   └── bookmarks.ts                  # /api/bookmarks/* 私有书签路由插件（全接口 requireAuth）
+    │   ├── health.ts                     # GET /health 路由插件（含 OpenAPI 元数据）
+    │   ├── auth.ts                       # /api/auth/* 认证路由插件（含 OpenAPI 元数据）
+    │   └── bookmarks.ts                  # /api/bookmarks/* 私有书签路由插件（全接口 requireAuth + OpenAPI）
+    ├── test/
+    │   └── test-helpers.ts               # 可复用测试夹具工厂（TestAppTracker / 注册 / 建书签 / Bearer 头）
+    ├── integration/
+    │   ├── bookmark-api.e2e.test.ts      # 端到端业务闭环与测试隔离集成测试（2 条）
+    │   └── prisma-e2e.pg.test.ts         # 可选真实 PostgreSQL 16 + fastify.inject() 端到端测试（RUN_PG_TESTS=1）
     ├── app.ts                            # buildBookmarkApp() 工厂函数与 RFC 7807 全局错误收口
     ├── app.test.ts                       # app.inject() 认证/轮换/越权隔离/CRUD 与 TCP 集成测试（6 条）
+    ├── openapi.test.ts                   # OpenAPI 3.1 规范完整性与 Swagger UI 可访问性契约测试（2 条）
     └── index.ts                          # 进程入口（Fail-Fast 校验 + 驱动装配 + 优雅停机释放连接池）
 ```
 
 ---
 
-## 2. REST API 端点速览（L23）
+## 2. REST API 与 OpenAPI 3.1 端点速览
+
+服务启动后（默认 `http://127.0.0.1:3000`）：
+- **交互式 Swagger UI 调试面板**：`http://127.0.0.1:3000/docs`（点击右上角 **Authorize** 填入登录拿到的 `accessToken`，无需手动加 `Bearer ` 前缀）
+- **机器可读 OpenAPI 3.1.0 JSON 契约**：`http://127.0.0.1:3000/docs/json`
 
 | 方法与路径 | 是否需 Bearer 鉴权 | 功能说明 | 成功状态码 |
 | :--- | :---: | :--- | :---: |
 | `GET /health` | 否 | 服务健康探针 | `200` |
+| `GET /docs` | 否 | Swagger UI 交互式接口文档界面 | `200` |
+| `GET /docs/json` | 否 | 自动编译生成的 OpenAPI `3.1.0` JSON 契约 | `200` |
 | `POST /api/auth/register` | 否 | 用户注册（邮箱归一化小写、密码加盐 `scrypt`、签发双 Token） | `201` |
 | `POST /api/auth/login` | 否 | 邮箱密码登录（防枚举统一返回 `401 INVALID_CREDENTIALS`） | `200` |
 | `POST /api/auth/refresh` | 否 | Refresh Token 轮换换新（重放旧令牌触发整族吊销） | `200` |
@@ -88,27 +101,29 @@ projects/p3-bookmark-api-service/
 
 ---
 
-## 3. 本地校验与启动命令
+## 3. 本地校验与启动命令（P3 结项验收）
 
 在仓库根目录执行：
 
 ```powershell
-# 1. 生成 Prisma 6 强类型客户端（输出至包内 generated/prisma）
+# 1. 校验 Prisma 6 Schema 并生成包内隔离客户端
+$env:DATABASE_URL="postgresql://bookmark_dev:bookmark_dev_only@127.0.0.1:5432/bookmark_db?schema=public"
+pnpm --filter @ts-expert/p3-bookmark-api-service run db:validate
 pnpm --filter @ts-expert/p3-bookmark-api-service run db:generate
 
-# 2. TypeScript 严格模式类型检查
+# 2. TypeScript 严格模式类型检查（零 any、零告警）
 pnpm --filter @ts-expert/p3-bookmark-api-service run typecheck
 
-# 3. 运行 Vitest 自动化测试（30 条离线单测与集成测试）
+# 3. 运行 Vitest 自动化测试（10 套共 34 条离线单测、契约测试与 E2E 集成测试全绿）
 pnpm --filter @ts-expert/p3-bookmark-api-service run test
 
-# 4. 默认零依赖内存模式启动 Fastify 5 服务（http://127.0.0.1:3000）
+# 4. 默认零依赖内存模式启动 Fastify 5 服务（浏览器打开 http://127.0.0.1:3000/docs）
 pnpm --filter @ts-expert/p3-bookmark-api-service run start
 ```
 
 ---
 
-## 4. 连接本地 Docker PostgreSQL 16 并执行迁移
+## 4. 连接本地 Docker PostgreSQL 16 并执行真库集成测试
 
 需先在本机启动 Docker Desktop，然后在 `projects/p3-bookmark-api-service` 目录下执行：
 
@@ -123,7 +138,7 @@ Copy-Item .env.example .env
 # 3. 执行 Prisma 迁移，将 5 张表与外键约束建入 PostgreSQL 16
 pnpm --filter @ts-expert/p3-bookmark-api-service run db:migrate:deploy
 
-# 4. 可选：运行真实 PostgreSQL 16 集成测试
+# 4. 运行真实 PostgreSQL 16 仓储与 fastify.inject() 端到端集成测试（2 套）
 $env:RUN_PG_TESTS="1"
 $env:DATABASE_URL="postgresql://bookmark_dev:bookmark_dev_only@127.0.0.1:5432/bookmark_db?schema=public"
 pnpm --filter @ts-expert/p3-bookmark-api-service run test:pg

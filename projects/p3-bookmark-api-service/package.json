@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Phase 3 实战项目 P3：书签与知识标签 REST API 服务（L23 密码哈希、JWT/Refresh 轮换与私有书签归属隔离）",
+  "description": "Phase 3 实战项目 P3：书签与知识标签 REST API 服务（L24 OpenAPI 3.1/Swagger UI 与后端集成测试闭环结项版）",
   "scripts": {
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",
@@ -11,14 +11,17 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:pg": "vitest run src/repositories/prisma-bookmark-repository.pg.test.ts",
+    "test:pg": "vitest run src/repositories/prisma-bookmark-repository.pg.test.ts src/integration/prisma-e2e.pg.test.ts",
     "start": "tsx src/index.ts"
   },
   "dependencies": {
+    "@fastify/swagger": "^9.10.0",
+    "@fastify/swagger-ui": "^6.1.5",
     "@prisma/client": "^6.19.0",
     "fastify": "^5.12.10",
     "fastify-plugin": "^5.1.0",
-    "zod": "^3.25.76"
+    "zod": "^3.25.76",
+    "zod-to-json-schema": "^3.25.2"
   },
   "devDependencies": {
     "prisma": "^6.19.0"
