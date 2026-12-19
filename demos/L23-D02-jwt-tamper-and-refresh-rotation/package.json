@@ -1,0 +1,11 @@
+{
+  "name": "@ts-expert/demo-l23-d02-jwt-tamper-and-refresh-rotation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "L23-D02：手工解剖 JWT 三段结构、篡改/降级拦截与 Refresh Token 轮换重放检测实验室",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/index.ts"
+  }
+}

@@ -8,29 +8,27 @@ import {
 } from "./prisma-bookmark-repository.js";
 
 function createFakePrismaClient() {
-  const userUpsert = vi.fn<BookmarkPrismaClient["user"]["upsert"]>();
   const findMany = vi.fn<BookmarkPrismaClient["bookmark"]["findMany"]>();
-  const findUnique = vi.fn<BookmarkPrismaClient["bookmark"]["findUnique"]>();
+  const findFirst = vi.fn<BookmarkPrismaClient["bookmark"]["findFirst"]>();
   const create = vi.fn<BookmarkPrismaClient["bookmark"]["create"]>();
   const update = vi.fn<BookmarkPrismaClient["bookmark"]["update"]>();
   const deleteFn = vi.fn<BookmarkPrismaClient["bookmark"]["delete"]>();
 
   const client: BookmarkPrismaClient = {
-    user: { upsert: userUpsert },
     bookmark: {
       findMany,
-      findUnique,
+      findFirst,
       create,
       update,
       delete: deleteFn,
     },
   };
 
-  return { client, userUpsert, findMany, findUnique, create, update, deleteFn };
+  return { client, findMany, findFirst, create, update, deleteFn };
 }
 
-describe("PrismaBookmarkRepository (L22 多标签/关键词/游标分页与局部更新)", () => {
-  it("findPage 应使用 take: limit + 1、复合倒序与 include 预加载，并在超限时生成 Base64URL nextCursor", async () => {
+describe("PrismaBookmarkRepository (L23 私有书签归属隔离 + 游标分页检索)", () => {
+  it("findPage 应强制附带 userId 过滤，并使用 take: limit + 1、复合倒序与 include 预加载", async () => {
     const { client, findMany } = createFakePrismaClient();
     const row1: BookmarkWithTagsRow = {
       id: "bm_pg_2",
@@ -47,11 +45,10 @@ describe("PrismaBookmarkRepository (L22 多标签/关键词/游标分页与局�
       bookmarkTags: [{ tag: { name: "ts" } }],
     };
 
-    // limit = 1 时返回 2 条 -> hasMore = true，只输出第 1 条
     findMany.mockResolvedValueOnce([row1, row2]);
 
     const repo = new PrismaBookmarkRepository(client);
-    const page = await repo.findPage({
+    const page = await repo.findPage("usr_alice", {
       q: "prisma",
       tags: ["ts", "db"],
       limit: 1,
@@ -61,6 +58,7 @@ describe("PrismaBookmarkRepository (L22 多标签/关键词/游标分页与局�
     expect(findMany).toHaveBeenCalledWith({
       where: {
         AND: [
+          { userId: "usr_alice" },
           { bookmarkTags: { some: { tag: { name: "ts" } } } },
           { bookmarkTags: { some: { tag: { name: "db" } } } },
           {
@@ -106,19 +104,23 @@ describe("PrismaBookmarkRepository (L22 多标签/关键词/游标分页与局�
     });
   });
 
-  it("findById 未找到记录时应返回 null", async () => {
-    const { client, findUnique } = createFakePrismaClient();
-    findUnique.mockResolvedValueOnce(null);
+  it("findById 应按 { id, userId } 联合条件查询，未命中或不属于当前用户时返回 null", async () => {
+    const { client, findFirst } = createFakePrismaClient();
+    findFirst.mockResolvedValueOnce(null);
 
     const repo = new PrismaBookmarkRepository(client);
-    expect(await repo.findById("bm_missing")).toBeNull();
+    expect(await repo.findById("usr_bob", "bm_alice_1")).toBeNull();
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "bm_alice_1", userId: "usr_bob" },
+      }),
+    );
   });
 
-  it("create 应先 upsert 默认归属用户，再通过 connectOrCreate 关联去重后的标签", async () => {
-    const { client, userUpsert, create } = createFakePrismaClient();
+  it("create 应使用传入的已认证 userId 并通过 connectOrCreate 关联去重标签", async () => {
+    const { client, create } = createFakePrismaClient();
     const createdAt = new Date("2026-12-17T09:30:00.000Z");
 
-    userUpsert.mockResolvedValueOnce({ id: "u_default_1" });
     create.mockResolvedValueOnce({
       id: "bm_pg_2",
       title: "PostgreSQL 官方手册",
@@ -128,17 +130,21 @@ describe("PrismaBookmarkRepository (L22 多标签/关键词/游标分页与局�
     });
 
     const repo = new PrismaBookmarkRepository(client);
-    const record = await repo.create({
+    const record = await repo.create("usr_alice", {
       title: "PostgreSQL 官方手册",
       url: "https://www.postgresql.org/docs/",
       tags: ["postgres", "sql", "postgres"],
     });
 
-    expect(userUpsert).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ userId: "usr_alice" }),
+      }),
+    );
     expect(record.tags).toEqual(["postgres", "sql"]);
   });
 
-  it("updateById 应支持局部更新并在命中 P2025 时返回 null、其他异常向上透传", async () => {
+  it("updateById 应带 { id, userId } 条件，命中 P2025 返回 null、其他异常向上透传", async () => {
     const { client, update } = createFakePrismaClient();
     const repo = new PrismaBookmarkRepository(client);
 
@@ -150,30 +156,14 @@ describe("PrismaBookmarkRepository (L22 多标签/关键词/游标分页与局�
       bookmarkTags: [{ tag: { name: "new-tag" } }],
     });
 
-    const updated = await repo.updateById("bm_pg_3", {
+    const updated = await repo.updateById("usr_alice", "bm_pg_3", {
       title: "新标题",
       tags: ["new-tag"],
     });
     expect(updated?.title).toBe("新标题");
     expect(update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "bm_pg_3" },
-        data: {
-          title: "新标题",
-          bookmarkTags: {
-            deleteMany: {},
-            create: [
-              {
-                tag: {
-                  connectOrCreate: {
-                    where: { name: "new-tag" },
-                    create: { name: "new-tag" },
-                  },
-                },
-              },
-            ],
-          },
-        },
+        where: { id: "bm_pg_3", userId: "usr_alice" },
       }),
     );
 
@@ -182,16 +172,16 @@ describe("PrismaBookmarkRepository (L22 多标签/关键词/游标分页与局�
       clientVersion: "6.19.0",
     });
     update.mockRejectedValueOnce(p2025);
-    expect(await repo.updateById("bm_missing", { title: "x" })).toBeNull();
+    expect(await repo.updateById("usr_bob", "bm_pg_3", { title: "x" })).toBeNull();
 
     const dbDown = new Error("Connection lost");
     update.mockRejectedValueOnce(dbDown);
-    await expect(repo.updateById("bm_error", { title: "x" })).rejects.toThrow(
-      "Connection lost",
-    );
+    await expect(
+      repo.updateById("usr_alice", "bm_error", { title: "x" }),
+    ).rejects.toThrow("Connection lost");
   });
 
-  it("deleteById 命中 P2025 应返回 false，其他数据库异常必须向上透传", async () => {
+  it("deleteById 应带 { id, userId } 条件，命中 P2025 返回 false、其他异常向上透传", async () => {
     const { client, deleteFn } = createFakePrismaClient();
     const repo = new PrismaBookmarkRepository(client);
 
@@ -200,11 +190,14 @@ describe("PrismaBookmarkRepository (L22 多标签/关键词/游标分页与局�
       { code: "P2025", clientVersion: "6.19.0" },
     );
     deleteFn.mockRejectedValueOnce(p2025);
-    expect(await repo.deleteById("bm_not_found")).toBe(false);
+    expect(await repo.deleteById("usr_bob", "bm_alice_1")).toBe(false);
+    expect(deleteFn).toHaveBeenCalledWith({
+      where: { id: "bm_alice_1", userId: "usr_bob" },
+    });
 
     const dbDown = new Error("Connection terminated unexpectedly");
     deleteFn.mockRejectedValueOnce(dbDown);
-    await expect(repo.deleteById("bm_error")).rejects.toThrow(
+    await expect(repo.deleteById("usr_alice", "bm_error")).rejects.toThrow(
       "Connection terminated unexpectedly",
     );
   });

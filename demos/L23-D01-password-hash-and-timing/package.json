@@ -1,0 +1,11 @@
+{
+  "name": "@ts-expert/demo-l23-d01-password-hash-and-timing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "L23-D01：无盐快速哈希撞库危机 vs 随机盐 scrypt 慢哈希与 timingSafeEqual 实验室",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/index.ts"
+  }
+}

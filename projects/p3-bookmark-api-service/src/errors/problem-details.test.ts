@@ -4,7 +4,9 @@ import { Prisma } from "../../generated/prisma/index.js";
 import {
   BookmarkNotFoundError,
   ConflictError,
+  EmailAlreadyRegisteredError,
   InvalidCursorError,
+  UnauthorizedError,
   mapErrorToProblem,
 } from "./problem-details.js";
 
@@ -33,6 +35,20 @@ describe("mapErrorToProblem (L22 RFC 7807 全局错误映射器)", () => {
     const conflict = mapErrorToProblem(new ConflictError(), "/api/bookmarks");
     expect(conflict.status).toBe(409);
     expect(conflict.code).toBe("RESOURCE_CONFLICT");
+
+    const unauth = mapErrorToProblem(
+      new UnauthorizedError("INVALID_CREDENTIALS", "邮箱或密码错误"),
+      "/api/auth/login",
+    );
+    expect(unauth.status).toBe(401);
+    expect(unauth.code).toBe("INVALID_CREDENTIALS");
+
+    const dupEmail = mapErrorToProblem(
+      new EmailAlreadyRegisteredError(),
+      "/api/auth/register",
+    );
+    expect(dupEmail.status).toBe(409);
+    expect(dupEmail.code).toBe("EMAIL_ALREADY_REGISTERED");
   });
 
   it("应将 ZodError 映射为 400 VALIDATION_ERROR 并附带字段级 errors 明细", () => {

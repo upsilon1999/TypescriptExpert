@@ -58,6 +58,23 @@ export class ConflictError extends AppError {
   }
 }
 
+export class UnauthorizedError extends AppError {
+  constructor(
+    code = "UNAUTHORIZED",
+    detail = "未提供有效身份凭证，请先登录",
+  ) {
+    super(401, code, "Unauthorized", detail);
+    this.name = "UnauthorizedError";
+  }
+}
+
+export class EmailAlreadyRegisteredError extends AppError {
+  constructor(detail = "该邮箱已被注册，请直接登录或更换邮箱") {
+    super(409, "EMAIL_ALREADY_REGISTERED", "Conflict", detail);
+    this.name = "EmailAlreadyRegisteredError";
+  }
+}
+
 function isFastifyError(error: unknown): error is FastifyError {
   return (
     error instanceof Error &&

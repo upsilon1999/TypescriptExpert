@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Phase 3 实战项目 P3：书签与知识标签 REST API 服务（L22 Zod 双边界校验、RFC 7807 统一错误模型与游标分页检索）",
+  "description": "Phase 3 实战项目 P3：书签与知识标签 REST API 服务（L23 密码哈希、JWT/Refresh 轮换与私有书签归属隔离）",
   "scripts": {
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",

@@ -8,16 +8,34 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-/// 书签所有者账户（L21 建基础字段与 1:N 外键关系；L23 再通过迁移追加 passwordHash 认证字段）
+/// 书签所有者账户（L21 建基础表；L23 追加 passwordHash 与 RefreshToken 认证关系）
 model User {
-  id        String     @id @default(cuid())
-  email     String     @unique
-  name      String
-  createdAt DateTime   @default(now()) @map("created_at")
-  updatedAt DateTime   @updatedAt @map("updated_at")
-  bookmarks Bookmark[]
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String
+  passwordHash  String         @map("password_hash")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  bookmarks     Bookmark[]
+  refreshTokens RefreshToken[]
 
   @@map("users")
+}
+
+/// 刷新令牌存储表（仅存 SHA-256 哈希，配合 familyId 支持轮换 Rotation 与重放检测 Reuse Detection）
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  familyId  String    @map("family_id")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
 }
 
 /// 书签主表（N:1 归属 User，N:M 通过 BookmarkTag 关联 Tag）

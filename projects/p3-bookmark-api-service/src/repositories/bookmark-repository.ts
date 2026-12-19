@@ -8,12 +8,33 @@ import type {
 } from "../types/bookmark.js";
 import { encodeBookmarkCursor } from "../utils/cursor.js";
 
+/**
+ * 书签仓储契约（L23 强制所有读写删查绑定 userId，从数据访问层彻底杜绝 BOLA / IDOR 越权）。
+ */
 export interface BookmarkRepository {
-  findPage(query: ListBookmarksQuery): Promise<PaginatedBookmarksResult>;
-  findById(id: string): Promise<BookmarkRecord | null>;
-  create(input: CreateBookmarkInput): Promise<BookmarkRecord>;
-  updateById(id: string, input: UpdateBookmarkInput): Promise<BookmarkRecord | null>;
-  deleteById(id: string): Promise<boolean>;
+  findPage(userId: string, query: ListBookmarksQuery): Promise<PaginatedBookmarksResult>;
+  findById(userId: string, id: string): Promise<BookmarkRecord | null>;
+  create(userId: string, input: CreateBookmarkInput): Promise<BookmarkRecord>;
+  updateById(
+    userId: string,
+    id: string,
+    input: UpdateBookmarkInput,
+  ): Promise<BookmarkRecord | null>;
+  deleteById(userId: string, id: string): Promise<boolean>;
+}
+
+interface StoredBookmark extends BookmarkRecord {
+  readonly userId: string;
+}
+
+function toPublicRecord(stored: StoredBookmark): BookmarkRecord {
+  return {
+    id: stored.id,
+    title: stored.title,
+    url: stored.url,
+    tags: [...stored.tags],
+    createdAt: stored.createdAt,
+  };
 }
 
 function compareDesc(a: BookmarkRecord, b: BookmarkRecord): number {
@@ -35,16 +56,21 @@ function isStrictlyAfterCursor(record: BookmarkRecord, cursor: BookmarkCursor): 
 
 /**
  * 内存仓储实现：与 PrismaBookmarkRepository 严格遵循同一 BookmarkRepository 契约，
- * 支持多标签 AND 筛选、大小写不敏感关键词搜索、(createdAt, id) 复合游标分页与局部更新。
+ * 强制按 userId 隔离私有书签，支持多标签 AND 筛选、大小写不敏感搜索与复合游标分页。
  */
 export class InMemoryBookmarkRepository implements BookmarkRepository {
-  private readonly store = new Map<string, BookmarkRecord>();
+  private readonly store = new Map<string, StoredBookmark>();
   private sequence = 1;
 
-  async findPage(query: ListBookmarksQuery): Promise<PaginatedBookmarksResult> {
+  async findPage(
+    userId: string,
+    query: ListBookmarksQuery,
+  ): Promise<PaginatedBookmarksResult> {
     const keyword = query.q?.toLowerCase();
 
-    let filtered = Array.from(this.store.values());
+    let filtered = Array.from(this.store.values()).filter(
+      (item) => item.userId === userId,
+    );
 
     if (query.tags.length > 0) {
       filtered = filtered.filter((item) =>
@@ -70,7 +96,9 @@ export class InMemoryBookmarkRepository implements BookmarkRepository {
 
     const fetched = afterCursor.slice(0, query.limit + 1);
     const hasMore = fetched.length > query.limit;
-    const items = hasMore ? fetched.slice(0, query.limit) : fetched;
+    const items = (hasMore ? fetched.slice(0, query.limit) : fetched).map(
+      toPublicRecord,
+    );
     const lastItem = items.at(-1);
     const nextCursor =
       hasMore && lastItem !== undefined
@@ -87,43 +115,53 @@ export class InMemoryBookmarkRepository implements BookmarkRepository {
     };
   }
 
-  async findById(id: string): Promise<BookmarkRecord | null> {
-    return this.store.get(id) ?? null;
+  async findById(userId: string, id: string): Promise<BookmarkRecord | null> {
+    const found = this.store.get(id);
+    if (found === undefined || found.userId !== userId) {
+      return null;
+    }
+    return toPublicRecord(found);
   }
 
-  async create(input: CreateBookmarkInput): Promise<BookmarkRecord> {
+  async create(userId: string, input: CreateBookmarkInput): Promise<BookmarkRecord> {
     const id = `bm_${String(this.sequence++).padStart(4, "0")}`;
-    const record: BookmarkRecord = {
+    const stored: StoredBookmark = {
       id,
+      userId,
       title: input.title,
       url: input.url,
       tags: [...input.tags],
       createdAt: new Date().toISOString(),
     };
-    this.store.set(record.id, record);
-    return record;
+    this.store.set(stored.id, stored);
+    return toPublicRecord(stored);
   }
 
   async updateById(
+    userId: string,
     id: string,
     input: UpdateBookmarkInput,
   ): Promise<BookmarkRecord | null> {
     const existing = this.store.get(id);
-    if (existing === undefined) {
+    if (existing === undefined || existing.userId !== userId) {
       return null;
     }
 
-    const updated: BookmarkRecord = {
+    const updated: StoredBookmark = {
       ...existing,
       title: input.title ?? existing.title,
       url: input.url ?? existing.url,
       tags: input.tags !== undefined ? [...input.tags] : existing.tags,
     };
     this.store.set(id, updated);
-    return updated;
+    return toPublicRecord(updated);
   }
 
-  async deleteById(id: string): Promise<boolean> {
+  async deleteById(userId: string, id: string): Promise<boolean> {
+    const existing = this.store.get(id);
+    if (existing === undefined || existing.userId !== userId) {
+      return false;
+    }
     return this.store.delete(id);
   }
 }

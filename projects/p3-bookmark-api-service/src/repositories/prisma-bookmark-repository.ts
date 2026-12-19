@@ -30,17 +30,9 @@ export interface BookmarkIncludeConfig {
 
 /**
  * 供 PrismaBookmarkRepository 依赖的最小强类型客户端契约（真实 PrismaClient 天然结构化满足），
- * 既保证零 any，又方便在无外部 PostgreSQL 容器时编写严格类型的单元测试。
+ * L23 起全面要求所有查询、更新与删除绑定 userId，防止跨用户越权（BOLA / IDOR）。
  */
 export interface BookmarkPrismaClient {
-  readonly user: {
-    upsert(args: {
-      where: { email: string };
-      update: Record<string, never>;
-      create: { email: string; name: string };
-      select: { id: true };
-    }): Promise<{ id: string }>;
-  };
   readonly bookmark: {
     findMany(args: {
       where: Prisma.BookmarkWhereInput;
@@ -48,8 +40,8 @@ export interface BookmarkPrismaClient {
       take: number;
       include: BookmarkIncludeConfig;
     }): Promise<BookmarkWithTagsRow[]>;
-    findUnique(args: {
-      where: { id: string };
+    findFirst(args: {
+      where: { id: string; userId: string };
       include: BookmarkIncludeConfig;
     }): Promise<BookmarkWithTagsRow | null>;
     create(args: {
@@ -71,7 +63,7 @@ export interface BookmarkPrismaClient {
       include: BookmarkIncludeConfig;
     }): Promise<BookmarkWithTagsRow>;
     update(args: {
-      where: { id: string };
+      where: { id: string; userId: string };
       data: {
         title?: string;
         url?: string;
@@ -89,17 +81,9 @@ export interface BookmarkPrismaClient {
       };
       include: BookmarkIncludeConfig;
     }): Promise<BookmarkWithTagsRow>;
-    delete(args: { where: { id: string } }): Promise<unknown>;
+    delete(args: { where: { id: string; userId: string } }): Promise<unknown>;
   };
 }
-
-export interface PrismaBookmarkRepositoryOptions {
-  readonly defaultOwnerEmail?: string;
-  readonly defaultOwnerName?: string;
-}
-
-const DEFAULT_OWNER_EMAIL = "demo@bookmark.local";
-const DEFAULT_OWNER_NAME = "Demo Owner";
 
 const BOOKMARK_INCLUDE: BookmarkIncludeConfig = {
   bookmarkTags: {
@@ -139,38 +123,16 @@ function buildTagConnectOrCreate(tags: readonly string[]) {
 
 /**
  * 基于 Prisma 6 + PostgreSQL 16 的真实数据库仓储实现。
- * 支持多标签 AND 筛选、大小写不敏感关键词检索、(createdAt DESC, id DESC) 游标分页与局部更新。
+ * L23 起移除临时默认用户，所有操作强制绑定当前已认证用户的 userId 实现私有归属隔离。
  */
 export class PrismaBookmarkRepository implements BookmarkRepository {
-  private readonly defaultOwnerEmail: string;
-  private readonly defaultOwnerName: string;
+  constructor(private readonly prisma: BookmarkPrismaClient) {}
 
-  constructor(
-    private readonly prisma: BookmarkPrismaClient,
-    options?: PrismaBookmarkRepositoryOptions,
-  ) {
-    this.defaultOwnerEmail = options?.defaultOwnerEmail ?? DEFAULT_OWNER_EMAIL;
-    this.defaultOwnerName = options?.defaultOwnerName ?? DEFAULT_OWNER_NAME;
-  }
-
-  /**
-   * L21–L22 尚未引入多用户登录（L23 实现），先通过幂等 upsert 保证默认归属用户存在，满足外键约束。
-   */
-  private async ensureDefaultOwnerId(): Promise<string> {
-    const owner = await this.prisma.user.upsert({
-      where: { email: this.defaultOwnerEmail },
-      update: {},
-      create: {
-        email: this.defaultOwnerEmail,
-        name: this.defaultOwnerName,
-      },
-      select: { id: true },
-    });
-    return owner.id;
-  }
-
-  async findPage(query: ListBookmarksQuery): Promise<PaginatedBookmarksResult> {
-    const andConditions: Prisma.BookmarkWhereInput[] = [];
+  async findPage(
+    userId: string,
+    query: ListBookmarksQuery,
+  ): Promise<PaginatedBookmarksResult> {
+    const andConditions: Prisma.BookmarkWhereInput[] = [{ userId }];
 
     for (const tagName of query.tags) {
       andConditions.push({
@@ -202,11 +164,8 @@ export class PrismaBookmarkRepository implements BookmarkRepository {
       });
     }
 
-    const where: Prisma.BookmarkWhereInput =
-      andConditions.length > 0 ? { AND: andConditions } : {};
-
     const rows = await this.prisma.bookmark.findMany({
-      where,
+      where: { AND: andConditions },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: query.limit + 1,
       include: BOOKMARK_INCLUDE,
@@ -231,20 +190,19 @@ export class PrismaBookmarkRepository implements BookmarkRepository {
     };
   }
 
-  async findById(id: string): Promise<BookmarkRecord | null> {
-    const row = await this.prisma.bookmark.findUnique({
-      where: { id },
+  async findById(userId: string, id: string): Promise<BookmarkRecord | null> {
+    const row = await this.prisma.bookmark.findFirst({
+      where: { id, userId },
       include: BOOKMARK_INCLUDE,
     });
 
     return row === null ? null : toBookmarkRecord(row);
   }
 
-  async create(input: CreateBookmarkInput): Promise<BookmarkRecord> {
-    const ownerId = await this.ensureDefaultOwnerId();
+  async create(userId: string, input: CreateBookmarkInput): Promise<BookmarkRecord> {
     const row = await this.prisma.bookmark.create({
       data: {
-        userId: ownerId,
+        userId,
         title: input.title,
         url: input.url,
         bookmarkTags: {
@@ -258,6 +216,7 @@ export class PrismaBookmarkRepository implements BookmarkRepository {
   }
 
   async updateById(
+    userId: string,
     id: string,
     input: UpdateBookmarkInput,
   ): Promise<BookmarkRecord | null> {
@@ -285,7 +244,7 @@ export class PrismaBookmarkRepository implements BookmarkRepository {
 
     try {
       const row = await this.prisma.bookmark.update({
-        where: { id },
+        where: { id, userId },
         data,
         include: BOOKMARK_INCLUDE,
       });
@@ -298,9 +257,9 @@ export class PrismaBookmarkRepository implements BookmarkRepository {
     }
   }
 
-  async deleteById(id: string): Promise<boolean> {
+  async deleteById(userId: string, id: string): Promise<boolean> {
     try {
-      await this.prisma.bookmark.delete({ where: { id } });
+      await this.prisma.bookmark.delete({ where: { id, userId } });
       return true;
     } catch (error: unknown) {
       if (isPrismaNotFoundError(error)) {

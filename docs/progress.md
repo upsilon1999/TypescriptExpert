@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `22 / 42` 课已通过评审（`52.4%`） |
-| **实战项目进度** | `2 / 6` 个项目已验收（`P1`/`P2` 已 `ACCEPTED`；`P3` `IN_PROGRESS`：L22 已完成 Zod 入参/出参双边界校验、RFC 7807 `application/problem+json` 全局错误映射与 `500` 脱敏、`PATCH` 局部更新、多标签 `AND` 筛选、大小写不敏感搜索、`(createdAt, id)` 复合游标分页与 21 条自动化测试） |
-| **当前所处阶段** | `Phase 3 - Node.js 后端底层原理与轻量级 API 工程`（`L19`–`L22` 已 `PASSED`，`P3` 已具备完整 RESTful 校验、统一错误模型与游标分页检索能力） |
+| **总体课程进度** | `23 / 42` 课已通过评审（`54.8%`） |
+| **实战项目进度** | `2 / 6` 个项目已验收（`P1`/`P2` 已 `ACCEPTED`；`P3` `IN_PROGRESS`：L23 已完成 Prisma `passwordHash` + `RefreshToken` 迁移、Fail-Fast 生产密钥校验、`scrypt` 加盐慢哈希与 `timingSafeEqual`、HS256 Access Token + 原子条件消费 Refresh Rotation/Reuse Detection 整族吊销、`/api/auth/*` 路由与私有书签归属隔离，共 30 条自动化测试全绿） |
+| **当前所处阶段** | `Phase 3 - Node.js 后端底层原理与轻量级 API 工程`（`L19`–`L23` 已 `PASSED`，`P3` 已具备完整认证安全基线与私有书签归属隔离能力） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **Phase 3 `L23`（Step 1：深度分析 — 认证与安全基线：密码哈希、JWT 与 Refresh Token 机制，为 P3 实现注册、登录、Token 刷新与私有书签归属隔离）** |
-| **上次会话交接摘要** | 完成 `L22` 三步走全流程（独立子 Agent 两轮对抗评审：R1 `REJECTED` 87/100，触发 `B8`，`R1-01`~`R1-05` → 逐条整改 → R2 `PASSED` 97/100，视角 A 49/50、视角 B 48/50，0 Blocker，全部单项 `>= 9`），产出 2 个零外部依赖独立 Demo（`L22-D01` 126 行 RFC 7807 全局错误映射与出参 DTO 脱敏实验室、`L22-D02` 123 行 Offset 插入漂移/深分页 vs `(createdAt, id)` + `limit + 1` 游标分页实验室，共 4 组实测 Break-It Lab）、升级 `projects/p3-bookmark-api-service`（新增 `src/errors/problem-details.ts`/`.test.ts`、`src/utils/cursor.ts`/`.test.ts`、`src/schemas/bookmark-schemas.ts`，升级 `types`/`repositories`/`services`/`routes`/`app` 实现 Zod 双边界校验、`application/problem+json`、`PATCH /:id` 局部更新、多标签 `AND`、大小写不敏感关键词搜索与游标分页，21 条离线单测与集成测试全绿），并在 `docs/glossary.md` 追加 9 组新术语至累计 316 项。 |
+| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **Phase 3 `L24`（Step 1：深度分析 — OpenAPI 契约文档与后端集成测试闭环，补全 P3 OpenAPI 3.1/Swagger 文档与端到端集成测试，完成 P3 正式结项验收）** |
+| **上次会话交接摘要** | 完成 `L23` 三步走全流程（独立子 Agent 两轮对抗评审：R1 `REJECTED` 83/100，触发 `B8`，`R1-01`~`R1-05` → 逐条整改 → R2 `PASSED` 91/100，视角 A 46/50、视角 B 45/50，0 Blocker，全部单项 `>= 9`），产出 2 个零外部依赖独立 Demo（`L23-D01` 108 行无盐 SHA-256 撞库 vs 随机盐 `scrypt` 与 `timingSafeEqual` 实验室、`L23-D02` 115 行 JWT 三段解剖/篡改与 `alg:none` 拦截及 Refresh Token 轮换重放检测实验室，共 4 组实测 Break-It Lab）、升级 `projects/p3-bookmark-api-service`（升级 `prisma/schema.prisma` 新增 `User.passwordHash` 与 `RefreshToken` 模型及迁移 `20261219000000_add_user_auth_and_refresh_tokens`、升级 `env.ts` 生产 `JWT_ACCESS_SECRET` 强校验、新增 `src/security/password.ts` & `jwt.ts`、`src/types/auth.ts`、`src/schemas/auth-schemas.ts`、`src/repositories/auth-repository.ts` & `prisma-auth-repository.ts` 原子条件消费 `revokeRefreshTokenIfActive`、`src/services/auth-service.ts`、`src/plugins/authenticate.ts`、`src/routes/auth.ts`，全面启用 `/api/bookmarks` `requireAuth` 与 `userId` BOLA/IDOR 归属隔离，8 套共 30 条离线单测与并发竞态集成测试全绿），并在 `docs/glossary.md` 追加 10 组新术语至累计 326 项。 |
 
 ---
 
@@ -26,7 +26,7 @@
 | :---: | :--- | :---: | :---: | :---: | :--- |
 | **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `ACCEPTED` | `L11` | **已正式结项验收**：完整落地严格领域类型、不可变纯函数、可辨识联合命令分发、泛型集合、深层只读报表、Zod + 原子 JSON 持久化、零依赖 CLI 交互入口与 5 套共 29 条 Vitest 自动化单元测试 |
 | **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `ACCEPTED` | `L18` | **已正式结项验收**：完整落地 Vite 6 + React 19 + TS 5.8 严格模式 + Tailwind CSS v4 `@theme` 设计令牌 + React Router v7 嵌套路由与 `React.lazy` 代码分割 + TanStack Query v5 缓存与乐观回滚 + React Hook Form + Zod 表单与环境变量启动校验 + 无障碍交互式 SVG 数据图表 + 13 套共 64 条 Vitest / Testing Library 自动化测试与 Rollup `manualChunks` 4 分包生产构建全绿 |
-| **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `IN_PROGRESS` | `L22` | 已完成 Fastify 5 分层 + Prisma 6/PG 16 四表建模 + Zod 入参/出参双边界校验 + RFC 7807 统一错误模型与 `500` 脱敏 + `PATCH` 局部更新 + 多标签 `AND`/关键词/游标分页检索与 21 条离线单测 + 可选真库 `test:pg` |
+| **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `IN_PROGRESS` | `L23` | 已完成 Fastify 5 分层 + Prisma 6/PG 16 五表建模（含 `RefreshToken`）+ Zod 双边界校验 + RFC 7807 + 游标分页 + `scrypt`/HS256/原子 Refresh 轮换与私有书签 BOLA 归属隔离（30 条离线测试 + 可选真库 `test:pg`） |
 | **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `NOT_STARTED` | — | — |
 | **P5** | `projects/p5-teamflow-saas` | Phase 5 (L32–L37) | `NOT_STARTED` | — | — |
 | **P6** | `projects/p6-ai-spec-ops-platform` | Phase 6 (L38–L42) | `NOT_STARTED` | — | — |
@@ -61,7 +61,7 @@
 | Phase 3 | `L20` | 轻量级现代后端框架：Fastify 路由、插件封装与请求生命周期 | ✅ | ✅ | ✅ | `90/100 (R2)` | `PASSED` |
 | Phase 3 | `L21` | 关系型数据库心智与 Prisma 实战：建表、关联与迁移 | ✅ | ✅ | ✅ | `98/100 (R2)` | `PASSED` |
 | Phase 3 | `L22` | 请求校验、统一错误模型与 RESTful 分页检索 | ✅ | ✅ | ✅ | `97/100 (R2)` | `PASSED` |
-| Phase 3 | `L23` | 认证与安全基线：密码哈希、JWT 与 Refresh Token 机制 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 3 | `L23` | 认证与安全基线：密码哈希、JWT 与 Refresh Token 机制 | ✅ | ✅ | ✅ | `91/100 (R2)` | `PASSED` |
 | Phase 3 | `L24` | OpenAPI 契约文档与后端集成测试闭环（P3 验收） | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 4 | `L25` | 为什么中大型团队选择 NestJS？控制反转（IoC）与依赖注入（DI）本质 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 4 | `L26` | NestJS 请求全管道：Middleware、Guard、Interceptor、Pipe 与 Filter | ⬜ | ⬜ | ⬜ | — | `TODO` |
@@ -87,6 +87,8 @@
 ## 4. 会话交接日志（Session Handoff Log）
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
+
+- **Session 23（`L23` 交付 · `P3` 密码哈希、JWT/Refresh 原子轮换与私有书签归属隔离落地）**：完成 `L23` 三件套（`lessons/phase-03-backend-foundations/L23-auth-and-security-baseline/`）、2 个零外部依赖独立 Demo（`L23-D01` 108 行无盐 SHA-256 撞库 vs 随机盐 `scrypt` 慢哈希与 `timingSafeEqual` 实验室、`L23-D02` 115 行 JWT 三段解剖/篡改与 `alg:none` 拦截及 Refresh Token 轮换重放检测实验室，共 4 组实测 Break-It Lab）、升级 `projects/p3-bookmark-api-service`（升级 `prisma/schema.prisma` 新增 `User.passwordHash` 与 `RefreshToken` 表及迁移 `20261219000000_add_user_auth_and_refresh_tokens`、升级 `env.ts` 生产 `JWT_ACCESS_SECRET` Fail-Fast 强校验、新增 `src/security/password.ts`/`.test.ts`（含 `N` 为 2 的幂与 `r`/`p` 上限守卫）与 `src/security/jwt.ts`/`.test.ts`、`src/types/auth.ts`、`src/schemas/auth-schemas.ts`（白名单 DTO 剔除 `passwordHash`）、`src/repositories/auth-repository.ts` & `prisma-auth-repository.ts`/`.test.ts`（原子条件消费 `revokeRefreshTokenIfActive` 防并发 TOCTOU 竞态）、`src/services/auth-service.ts`（防邮箱枚举 + 重放检测吊销整族）、`src/plugins/authenticate.ts`、`src/routes/auth.ts`，全面启用 `/api/bookmarks` `requireAuth` 与 `userId` BOLA/IDOR 私有书签归属隔离，8 套共 30 条离线单测与并发竞态集成测试全绿），并在 `docs/glossary.md` 追加 10 组新术语至累计 326 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 83/100，触发 `B8` → 整改全部 `R1-01`~`R1-05` → R2 `PASSED` 91/100）。下次新会话直接启动 **`L24`**（OpenAPI 契约文档与后端集成测试闭环，补全 P3 OpenAPI 3.1/Swagger 文档与端到端集成测试并完成 P3 正式结项验收）。
 
 - **Session 22（`L22` 交付 · `P3` 双边界校验、RFC 7807 与游标分页检索落地）**：完成 `L22` 三件套（`lessons/phase-03-backend-foundations/L22-validation-errors-and-pagination/`）、2 个零外部依赖独立 Demo（`L22-D01` 126 行 RFC 7807 全局错误映射与出参 DTO 脱敏实验室、`L22-D02` 123 行 Offset 插入漂移/深分页 vs `(createdAt, id)` + `limit + 1` 游标分页实验室，共 4 组实测 Break-It Lab）、升级 `projects/p3-bookmark-api-service`（新增 `src/errors/problem-details.ts`/`.test.ts`、`src/utils/cursor.ts`/`.test.ts`、`src/schemas/bookmark-schemas.ts`，全面接入 Zod 入参/出参 DTO 校验、`application/problem+json` 全局错误处理与 `500` 脱敏、新增 `PATCH /api/bookmarks/:id` 局部更新、实现多标签 `AND` 筛选、大小写不敏感关键词搜索与 Base64URL 复合游标分页，双仓储与 HTTP 集成共 21 条离线测试全绿），并在 `docs/glossary.md` 追加 9 组新术语至累计 316 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 87/100，触发 `B8` → 整改全部 `R1-01`~`R1-05` → R2 `PASSED` 97/100）。下次新会话直接启动 **`L23`**（认证与安全基线：密码哈希、JWT 与 Refresh Token 机制，为 P3 增加注册、登录、Token 刷新与私有书签归属隔离）。
 

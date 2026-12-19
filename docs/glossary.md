@@ -334,3 +334,14 @@
 | `L22` | 不透明游标与 Base64URL 编码 | Opaque Cursor / `base64url` | 将内部游标锚点编码为不含 `+`/`/`/`=` 的 URL 安全黑盒字符串，前端只需原样透传无需关心内部结构 | `base64url` 是编码而非加密，严禁塞入敏感数据；服务端解码必须做 Zod 校验，遇篡改游标返回 `400 INVALID_CURSOR` |
 | `L22` | 局部更新与 `PATCH` 语义 | Partial Update / `PATCH` vs `PUT` / `.strict()` | `PUT` 语义为整条资源全量替换，`PATCH` 语义为仅修改传入的部分字段；Zod `.strict()` 拒绝未声明的额外字段 | 局部更新需显式区分省略字段 `undefined`（保持原值）与空数组 `[]`（主动清空），并拦截空对象 `{}` |
 | `L22` | 大小写不敏感匹配 | Case-Insensitive Search / `mode: "insensitive"` / `ILIKE` | 关键词检索忽略英文字母大小写（如搜 `PRISMA` 命中 `Prisma`），PostgreSQL 底层对应 `ILIKE` 运算符 | Prisma 中用 `{ contains: q, mode: "insensitive" }` 声明，底层仍走安全参数化查询防 SQL 注入 |
+
+| `L23` | 密码哈希与加盐 | Password Hashing / Salt / `scrypt` / Argon2 / Bcrypt | 把用户密码混入每次独立生成的随机盐，再经单向不可逆的内存困难型慢哈希计算后存库，防明文泄露与彩虹表/GPU 暴力破解 | 绝不能用 `MD5`/`SHA-256` 直接存密码；Node.js `node:crypto` 原生内置 `scrypt`，零外部编译依赖即可达到生产安全基线 |
+| `L23` | 时序攻击与恒定时间比较 | Timing Attack / `timingSafeEqual` | 利用普通 `===` 遇首字节不同即提前返回的纳秒级耗时差推测密文或签名；`timingSafeEqual` 固定遍历全部字节彻底堵住侧信道 | 调用 `timingSafeEqual(a, b)` 前必须先校验 `a.length === b.length`，否则会抛出 `ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH` |
+| `L23` | JSON Web Token | JWT / Header / Payload / Signature / HS256 | 由头、载荷、防伪签名三段点分拼成的无状态身份令牌；前两段是公开可读的 Base64URL 编码，靠第三段签名防止篡改 | Base64URL 是编码不是加密，Payload 严禁放密码等敏感数据；验签必须锁死算法白名单防 `alg: "none"` 降级攻击 |
+| `L23` | 访问令牌与刷新令牌 | Access Token / Refresh Token | Access Token 短命（如 15 分钟）用于日常无状态鉴权；Refresh Token 长命、高熵随机且仅存 `SHA-256` 哈希，专门用于换发新令牌 | 绝不能图省事签发 30 天无状态 Access Token，否则用户登出或被盗后在有效期内完全无法强制作废 |
+| `L23` | 令牌轮换与重放检测 | Refresh Token Rotation / Reuse Detection / Token Family | 每次刷新立刻作废旧 Refresh Token 并签发同家族新令牌；若旧令牌被再次提交则判定泄露，立即吊销同一 `familyId` 全部令牌 | 前端需用单飞锁合并并发刷新请求，避免页面同时发多次刷新触发误报吊销整族会话 |
+| `L23` | 认证与授权 | Authentication (`AuthN`) vs Authorization (`AuthZ`) | 认证回答“你是谁”（校验登录身份，失败返 `401`）；授权回答“你能动哪份数据”（校验角色或资源归属） | 路由加上登录拦截（`401`）仅完成认证，不代表已经做完数据归属授权 |
+| `L23` | 越权访问与对象级归属校验 | BOLA / IDOR / Ownership Check | 未核对当前登录用户是否是目标资源的所有者，导致可读写篡改他人私有数据的严重漏洞（OWASP API 安全榜首） | 私有资源的列表、详情、更新与删除必须在查询条件强制绑定 `userId`，跨用户访问统一返回 `404` 防 ID 探测 |
+| `L23` | 跨源资源共享 | CORS / `Access-Control-Allow-Origin` | 浏览器控制网页能否读取不同协议/域名/端口后端响应的安全规则，由后端响应头声明允许访问的源站 | 当接口需要携带 Cookie 等凭据时，绝不可配置 `*`，必须显式配置前端域名白名单 |
+| `L23` | 跨站请求伪造与安全 Cookie 属性 | CSRF / `HttpOnly` / `Secure` / `SameSite` | CSRF 是恶意网站诱骗浏览器自动携带 Cookie 向目标站发伪造请求；`HttpOnly` 防 JS 偷取，`Secure` 限 HTTPS，`SameSite` 防跨站携带 | 短命 Access Token 可存前端内存，长命 Refresh Token 生产中优先存 `HttpOnly; Secure; SameSite=Strict` Cookie |
+| `L23` | 账号枚举防护 | Account Enumeration Protection | 登录失败时不区分“邮箱不存在”和“密码错误”，统一返回相同 `401` 提示，并对不存在邮箱补做虚拟慢哈希缩小耗时差 | 防止攻击者批量试探接口报错文案或响应耗时，从而收割平台已注册用户邮箱名单 |
