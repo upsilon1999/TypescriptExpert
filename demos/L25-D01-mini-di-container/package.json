@@ -1,0 +1,11 @@
+{
+  "name": "@ts-expert/demo-l25-d01-mini-di-container",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/index.ts",
+    "test": "vitest run"
+  }
+}

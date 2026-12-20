@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model Order {
+  id           String        @id @default(cuid())
+  orderNo      String        @unique @map("order_no")
+  requesterId  String        @map("requester_id")
+  title        String
+  totalCents   Int           @map("total_cents")
+  status       OrderStatus   @default(PENDING_APPROVAL)
+  version      Int           @default(1)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  items        OrderItem[]
+  approvalLogs ApprovalLog[]
+
+  @@index([requesterId, createdAt])
+  @@index([status, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id         String @id @default(cuid())
+  orderId    String @map("order_id")
+  sku        String
+  quantity   Int
+  unitCents  Int    @map("unit_cents")
+  order      Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model ApprovalLog {
+  id        String      @id @default(cuid())
+  orderId   String      @map("order_id")
+  actorId   String      @map("actor_id")
+  action    String
+  comment   String?
+  createdAt DateTime    @default(now()) @map("created_at")
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+  @@map("approval_logs")
+}

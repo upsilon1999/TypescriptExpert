@@ -354,3 +354,13 @@
 | `L24` | 后端集成测试 | Backend Integration Testing | 将路由、插件钩子、校验层、服务层、仓储层与全局错误映射串联验证的测试，专门捕捉模块拼接缝隙缺陷 | 严禁把核心 Service 全部 Mock 掉假装集成测试，否则测不到真实协作与错误格式映射 |
 | `L24` | 测试数据隔离与不稳定测试 | Test Isolation / Flaky Test | 每个测试用例运行在彼此独立的干净初始状态叫测试隔离；因共享状态导致“有时过、有时挂”的测试叫不稳定测试 | 内存测试每个用例独立建 `app` 并 `afterEach` 关闭；真实测试库需用唯一前缀或清表策略彻底防串味 |
 | `L24` | 测试夹具工厂 | Test Fixture Factory | 集中封装创建测试用户、Bearer 请求头、业务数据与受追踪 `app` 回收逻辑的辅助工具函数集合 | 既消除重复样板代码，又保证在 `afterEach` 中自动 `close()`，杜绝测试资源泄漏 |
+
+| `L25` | 控制反转 | Inversion of Control (`IoC`) | 把“谁负责创建和组装依赖对象”的控制权，从业务类自己手中反转交给外部容器统一管理的设计原则 | IoC 是架构设计原则而非具体框架名；通过把控制权交给容器，可彻底消灭手工 `new` 胶水代码爆炸 |
+| `L25` | 依赖注入 | Dependency Injection (`DI`) | 实现 IoC 的具体手法：不直接在类内部 `new` 依赖，而是通过构造函数参数由外部容器把现成依赖传入 | 切忌在 Service 类内部直接 `new PrismaRepository()`，否则单元测试无法注入内存替身 |
+| `L25` | IoC 容器 | IoC Container | 负责登记 `Token -> Provider` 映射、按依赖树自动实例化、缓存单例并检测循环依赖的运行时总管家 | 本质不是黑魔法，核心就是 `Map` 注册表与单例缓存；容器在启动阶段即校验依赖完整性（Fail-Fast） |
+| `L25` | 依赖令牌与自定义提供者 | Injection Token / `@Inject()` / `useValue` / `useClass` | 在运行时唯一标识某项依赖的实体工牌（Class、字符串或 `Symbol`），配合 `@Inject()` 与自定义提供者实现面向接口注入 | TypeScript 的 `interface` 编译后会被擦除，面向接口编程必须使用 `Symbol`/字符串 Token 而不能直接拿接口当键 |
+| `L25` | NestJS 模块与提供者 | `@Module` / `Provider` / `@Injectable()` / `@Global()` | `@Module` 是划分业务边界的封装部门，`providers` 默认私有，跨模块共享须先 `exports` 再由对方 `imports` | `@Global()` 仅允许用于 `PrismaModule`、配置等纯基础设施，严禁给业务模块乱加 `@Global()` 破坏依赖边界 |
+| `L25` | 提供者作用域 | Provider Scope / `Scope.DEFAULT` / `Scope.TRANSIENT` / `Scope.REQUEST` | 控制对象生命周期的策略：`DEFAULT` 全应用共享单例、`TRANSIENT` 每次注入新建、`REQUEST` 每请求新建 | 99% 场景应保持无状态 `DEFAULT` 单例，严禁在实例属性上存用户请求状态以防并发串味；获取 `TRANSIENT` 须用异步 `resolve()` |
+| `L25` | 装饰器元数据反射 | `reflect-metadata` / `emitDecoratorMetadata` / `design:paramtypes` | `tsc` 开启 `emitDecoratorMetadata` 后把构造函数参数类信息写入运行时元数据的机制 | `tsx` 与 `Vitest` 底层的 `esbuild` 不支持 `emitDecoratorMetadata`，推荐始终显式编写 `@Inject(...)` 彻底免疫元数据缺失 |
+| `L25` | HTTP 平台适配器与优雅停机 | `FastifyAdapter` / `NestFactory` / `enableShutdownHooks()` / `abortOnError` | NestJS 把上层架构架接到底层 Fastify 引擎的转接头；`enableShutdownHooks()` 在退出时自动触发 `onModuleDestroy()` | 测试启动失败断言时必须传 `abortOnError: false`，否则 `NestFactory` 默认直接 `process.exit(1)` 杀掉测试进程 |
+| `L25` | 循环依赖与有向无环图 | Circular Dependency / `forwardRef()` / DAG (Directed Acyclic Graph) | 模块或服务 A 依赖 B、B 又直接或间接依赖 A 形成的初始化死结；健康的依赖结构应是“有向无环图（DAG）”——箭头只朝单向走、绝不绕回起点 | 严禁遇到报错就盲目到处塞 `forwardRef()`，优先抽离公共底层服务把环状依赖拉直为有向无环图 |
