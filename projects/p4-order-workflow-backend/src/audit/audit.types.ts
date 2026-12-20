@@ -8,7 +8,8 @@ export type AuditAction =
   | "ORDER_APPROVED"
   | "ORDER_APPROVE_DENIED"
   | "ORDER_REJECTED"
-  | "ORDER_REJECT_DENIED";
+  | "ORDER_REJECT_DENIED"
+  | "ORDER_AUTO_CANCELLED";
 
 export interface AuditLogEntry {
   readonly id: string;

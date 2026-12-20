@@ -38,16 +38,16 @@ export class OrdersController {
 
   // 注意：静态路由 inventory 必须声明在动态路由 :id 之前，避免被 :id 参数吞掉
   @Get("inventory")
-  listInventory(): { readonly items: readonly InventoryItemEntity[] } {
-    return { items: this.ordersService.listInventory() };
+  async listInventory(): Promise<{ readonly items: readonly InventoryItemEntity[] }> {
+    return { items: await this.ordersService.listInventory() };
   }
 
   @Get(":id")
-  getOrderById(
+  async getOrderById(
     @CurrentActor() actor: AuthActor,
     @Param("id", new ZodValidationPipe(OrderIdParamSchema)) id: string,
     @Req() request: FastifyLikeRequest,
-  ): OrderEntity {
+  ): Promise<OrderEntity> {
     return this.ordersService.getOrderById(actor, id, getRequestId(request));
   }
 

@@ -17,4 +17,9 @@ describe("P4 环境变量 Fail-Fast 校验", () => {
   it("STORAGE_DRIVER=prisma 但缺少 DATABASE_URL 时触发跨字段拦截", () => {
     expect(() => parseEnv({ STORAGE_DRIVER: "prisma" })).toThrow("DATABASE_URL");
   });
+
+  it("CACHE_DRIVER=redis 或 QUEUE_DRIVER=bullmq 但缺少 REDIS_URL 时触发跨字段拦截", () => {
+    expect(() => parseEnv({ CACHE_DRIVER: "redis" })).toThrow("REDIS_URL");
+    expect(() => parseEnv({ QUEUE_DRIVER: "bullmq" })).toThrow("REDIS_URL");
+  });
 });

@@ -5,9 +5,13 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  type OnModuleInit,
 } from "@nestjs/common";
 import { AuditService } from "../audit/audit.service.js";
 import type { AuthActor } from "../auth/auth.types.js";
+import { CACHE_STORE, type CacheStore } from "../cache/cache.types.js";
+import { parseEnv } from "../config/env.js";
+import { OrderWorkflowJobsService } from "../queue/order-workflow-jobs.service.js";
 import { INVENTORY_REPOSITORY, type InventoryRepository } from "./inventory.repository.js";
 import { canViewOrder, evaluateOrderDecisionPolicy } from "./order-policy.js";
 import { ORDER_REPOSITORY, type OrderRepository } from "./orders.repository.js";
@@ -49,20 +53,47 @@ function normalizeOrderItems(items: readonly OrderLineItem[] | undefined): reado
     .map(([sku, quantity]) => ({ sku, quantity }));
 }
 
+const INVENTORY_CACHE_KEY = "inventory:all";
+const DEFAULT_CACHE_JITTER_MS = 5_000;
+const DEFAULT_NULL_CACHE_TTL_MS = 5_000;
+
+function orderCacheKey(orderId: string): string {
+  return `order:${orderId}`;
+}
+
 @Injectable()
-export class OrdersService {
+export class OrdersService implements OnModuleInit {
   // 仅用于当前内存演示阶段生成模拟递增单号；接真库时由数据库主键/序列接管。
   // 注意：企业级单例 Service 严禁存放请求级用户状态（如 currentUserId）以防并发串味。
   private sequence = 1;
+  private readonly cacheTtlMs = parseEnv().CACHE_TTL_MS;
 
   constructor(
     @Inject(ORDER_REPOSITORY) private readonly repo: OrderRepository,
     @Inject(INVENTORY_REPOSITORY) private readonly inventoryRepo: InventoryRepository,
     @Inject(AuditService) private readonly auditService: AuditService,
+    @Inject(CACHE_STORE) private readonly cacheStore: CacheStore,
+    @Inject(OrderWorkflowJobsService) private readonly jobsService: OrderWorkflowJobsService,
   ) {}
 
-  listInventory(): readonly InventoryItemEntity[] {
-    return this.inventoryRepo.findAll();
+  onModuleInit(): void {
+    // 避免 QueueModule 与 OrdersModule 相互循环依赖：在模块初始化时向队列注册超时取消处理器
+    this.jobsService.registerTimeoutHandler(async (job) => {
+      await this.cancelExpiredOrder(job.data.orderId, job.data.reason, job.data.requestId);
+    });
+  }
+
+  async listInventory(): Promise<readonly InventoryItemEntity[]> {
+    const cached = await this.cacheStore.getOrLoad<readonly InventoryItemEntity[]>(
+      INVENTORY_CACHE_KEY,
+      async () => this.inventoryRepo.findAll(),
+      {
+        ttlMs: this.cacheTtlMs,
+        jitterMs: DEFAULT_CACHE_JITTER_MS,
+        useSingleflight: true,
+      },
+    );
+    return cached ?? [];
   }
 
   async createOrder(
@@ -111,6 +142,17 @@ export class OrdersService {
       saved = createAndPersist();
     }
 
+    // 写后删缓存（Cache-Aside）：事务/行锁提交成功后再失效库存与订单缓存
+    this.cacheStore.del(INVENTORY_CACHE_KEY);
+    this.cacheStore.del(orderCacheKey(saved.id));
+
+    // 异步解耦：必须在数据库锁释放后再入队延迟超时取消任务
+    this.jobsService.enqueueOrderTimeoutCancel({
+      orderId: saved.id,
+      requestId,
+      reason: "订单超过审批时限未处理，系统自动取消并释放预占库存",
+    });
+
     this.auditService.record({
       requestId,
       actorId: actor.id,
@@ -130,8 +172,18 @@ export class OrdersService {
     return all.filter((order) => canViewOrder(actor, order));
   }
 
-  getOrderById(actor: AuthActor, id: string, requestId: string): OrderEntity {
-    const found = this.repo.findById(id);
+  async getOrderById(actor: AuthActor, id: string, requestId: string): Promise<OrderEntity> {
+    const found = await this.cacheStore.getOrLoad<OrderEntity>(
+      orderCacheKey(id),
+      async () => this.repo.findById(id) ?? null,
+      {
+        ttlMs: this.cacheTtlMs,
+        nullTtlMs: DEFAULT_NULL_CACHE_TTL_MS,
+        jitterMs: DEFAULT_CACHE_JITTER_MS,
+        cacheNullValue: true,
+        useSingleflight: true,
+      },
+    );
     if (!found) {
       throw new NotFoundException(`订单 ${id} 不存在`);
     }
@@ -150,6 +202,77 @@ export class OrdersService {
       throw new NotFoundException(`订单 ${id} 不存在`);
     }
     return found;
+  }
+
+  /**
+   * 延迟超时自动取消处理器（由 BullMQ / InMemoryJobQueue Worker 异步调用）：
+   * 必须先做消费端幂等检查（仅 PENDING_APPROVAL 允许取消），再配合乐观锁 CAS 与行锁释放预占库存。
+   */
+  async cancelExpiredOrder(
+    orderId: string,
+    reason: string,
+    requestId: string,
+  ): Promise<"CANCELLED" | "SKIPPED"> {
+    const existing = this.repo.findById(orderId);
+    if (!existing || existing.status !== "PENDING_APPROVAL") {
+      return "SKIPPED";
+    }
+
+    const updated: OrderEntity = {
+      ...existing,
+      status: "CANCELLED",
+      version: existing.version + 1,
+      decidedBy: "system:timeout-worker",
+      decisionComment: reason,
+      decidedAt: new Date().toISOString(),
+    };
+
+    const items = existing.items ?? [];
+    const saved =
+      items.length > 0
+        ? await this.inventoryRepo.runWithRowLocks(
+            items.map((item) => item.sku),
+            async () => {
+              const swapped = this.repo.compareAndSwap(existing.id, existing.version, updated);
+              if (!swapped) {
+                return null;
+              }
+              try {
+                for (const item of items) {
+                  await this.inventoryRepo.releaseReservedStock(item.sku, item.quantity);
+                }
+                return swapped;
+              } catch (error) {
+                this.repo.save(existing);
+                throw error;
+              }
+            },
+          )
+        : this.repo.compareAndSwap(existing.id, existing.version, updated);
+
+    if (!saved) {
+      return "SKIPPED";
+    }
+
+    this.cacheStore.del(orderCacheKey(saved.id));
+    if (items.length > 0) {
+      this.cacheStore.del(INVENTORY_CACHE_KEY);
+    }
+
+    this.auditService.record({
+      requestId,
+      actorId: "system-timeout-worker",
+      actorRole: "ADMIN",
+      action: "ORDER_AUTO_CANCELLED",
+      resourceType: "ORDER",
+      resourceId: saved.id,
+      outcome: "SUCCESS",
+      reason,
+      beforeSnapshot: toOrderSnapshot(existing),
+      afterSnapshot: toOrderSnapshot(saved),
+    });
+
+    return "CANCELLED";
   }
 
   async approveOrder(
@@ -274,6 +397,22 @@ export class OrdersService {
       });
       throw new ConflictException(conflictReason);
     }
+
+    // 写后删缓存（Cache-Aside）：保证下次读取拉取最新审批态与库存
+    this.cacheStore.del(orderCacheKey(saved.id));
+    if (items.length > 0) {
+      this.cacheStore.del(INVENTORY_CACHE_KEY);
+    }
+
+    // 异步解耦：必须在数据库锁与事务提交之后再投递审批通知，绝不阻塞主请求
+    this.jobsService.enqueueApprovalNotification({
+      orderId: saved.id,
+      orderNo: saved.orderNo,
+      decision: targetStatus,
+      decidedBy: actor.id,
+      requesterId: saved.requesterId,
+      requestId,
+    });
 
     this.auditService.record({
       requestId,
