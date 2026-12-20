@@ -10,12 +10,14 @@ import { CacheModule } from "./cache/cache.module.js";
 import { CommonModule } from "./common/common.module.js";
 import { RequestIdMiddleware } from "./common/middleware/request-id.middleware.js";
 import { HealthModule } from "./health/health.module.js";
+import { ObservabilityModule } from "./observability/observability.module.js";
 import { OrdersModule } from "./orders/orders.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
 import { QueueModule } from "./queue/queue.module.js";
 
 @Module({
   imports: [
+    ObservabilityModule,
     CommonModule,
     AuthModule,
     AuditModule,

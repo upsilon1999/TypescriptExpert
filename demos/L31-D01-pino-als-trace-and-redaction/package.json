@@ -1,0 +1,14 @@
+{
+  "name": "@ts-expert/demo-l31-d01-pino-als-trace-and-redaction",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/index.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "pino": "^9.6.0"
+  }
+}

@@ -420,3 +420,15 @@
 | `L30` | 查询下推 | Predicate Pushdown | 将原本在应用层内存中用 `Array.filter` 执行的过滤规则（如角色归属、金额区间）推到数据库 `WHERE` 与索引层执行 | 兼顾性能与安全，既减少无效行传输又防止内存膨胀 |
 | `L30` | Drizzle ORM | Drizzle ORM (SQL-First) | 以原生 SQL 为核心、用 TypeScript 代码声明表结构且零 Rust 查询引擎的轻量级 ORM | 强项是 SQL 透明、极轻包体积与复杂查询表达力；应按团队与业务场景与 Prisma 务实互补 |
 | `L30` | 部分索引 | Partial Index (`WHERE ...`) | PostgreSQL 仅针对满足特定 `WHERE` 条件的一小部分热点数据建立的索引，体积更小、写放大更低且可消除范围+排序下的 `Sort` | 只有在查询语句的 `WHERE` 条件包含部分索引的谓词子集时，优化器才会选用它 |
+
+| `L31` | 可观测性 | Observability | 通过系统输出的日志（Logs）、指标（Metrics）和追踪（Traces）三大信号，无需登录服务器猜谜即可还原线上故障真相的能力 | 功能写完不等于可上线，可观测基线是中大型后端的最低生产准入门槛 |
+| `L31` | 结构化日志与 NDJSON | Structured Logging / NDJSON | 每条日志严格输出为一行固定字段的 JSON 对象（Newline-Delimited JSON），供日志平台按字段秒级检索与聚合告警 | 生产环境严禁使用裸 `console.log` 拼接自由文本，也禁止在线上启用 `pino-pretty` 破坏单行 JSON 解析 |
+| `L31` | Pino 日志器 | Pino Logger | Node.js 与 Fastify 生态极低开销的高性能 JSON 结构化日志库，原生支持日志级别、`mixin` 与敏感字段脱敏 | 配合 `mixin` 可自动注入 `AsyncLocalStorage` 上下文，测试时可注入内存 `Writable` 流实现 100% 确定性断言 |
+| `L31` | 日志级别 | Log Level (`debug`/`info`/`warn`/`error`/`fatal`) | 按重要程度划分的日志刻度，通过 `LOG_LEVEL` 环境变量动态控制输出阈值 | 生产默认设为 `info`，避免海量 `debug` 日志撑爆磁盘与阻塞 I/O |
+| `L31` | 日志脱敏 | Log Redaction (`redact`) | 在日志序列化写出前，按字段路径自动将密码、Bearer Token、Cookie、手机号等敏感值替换为 `"[REDACTED]"` | 脱敏规则必须内置在日志基础设施层并用自动化测试锁死，绝不能依赖业务开发手工删字段 |
+| `L31` | 异步本地存储 | `AsyncLocalStorage` (`ALS`) | Node.js 原生 `node:async_hooks` 提供的异步上下文容器，在并发请求下自动隔离并沿 `async/await` 链路透传请求态 | 严禁用模块顶层变量存 `traceId`（并发 `await` 必串味）；跨外部队列消费时须显式传载荷并重新 `run()` |
+| `L31` | 追踪编号 | `traceId` / Correlation ID | 串联单次用户请求经过网关、中间件、业务服务、数据库与异步任务全链路日志的唯一关联标识 | 在 `P4` 中复用经白名单清洗的 `x-request-id`，实现请求响应头、审计日志与 Pino 日志三方贯通 |
+| `L31` | 存活探针 | Liveness Probe (`/health/live`) | 告诉容器调度器“进程本身是否已经死锁或僵死、需要重启”的轻量心跳检查接口 | **严禁**在存活探针里连接数据库或 Redis，否则下游短暂抖动会引发全集群容器连环重启雪崩 |
+| `L31` | 就绪探针 | Readiness Probe (`/health/ready`) | 告诉负载均衡“实例此刻依赖是否正常、能否安全接收新流量”的探针，异常时返回 `503 Service Unavailable` | 失败时仅通知网关摘除流量而不杀容器，待依赖恢复后可秒级自动重新接流 |
+| `L31` | 优雅排空 | Graceful Draining | 收到 `SIGTERM` 停机信号时先将就绪探针切为 `503` 停止接收新请求，再等待在途请求安全收尾并断开连接 | 配合 NestJS `enableShutdownHooks()` 与 `BeforeApplicationShutdown` 实现零报错平滑发版 |
+| `L31` | 测试依赖覆写 | `Test.createTestingModule()` / `overrideProvider` | `@nestjs/testing` 提供的按 Token 精准替换单个外围依赖替身的机制，零侵入业务代码即可模拟极端故障 | 只应替换最外围基础设施边界（如日志流、健康探针），严禁把核心 Service/Guard 全 Mock 掉搞伪验收 |

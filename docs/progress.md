@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `30 / 42` 课已通过评审（`71.4%`） |
-| **实战项目进度** | `3 / 6` 个项目已验收（`P1`/`P2`/`P3` 均已正式 `ACCEPTED`；`P4` 已落地 NestJS 11 + Fastify 骨架、Zod Fail-Fast、全局 `x-request-id` 追踪、响应信封拦截器、`ZodValidationPipe`、RFC 7807 统一异常过滤、双 `APP_GUARD` RBAC 默认拒绝、纯函数 ABAC 策略引擎、不可篡改 SHA-256 哈希链审计日志、库存预占/核销/驳回回滚交互式事务与防超卖悲观行锁/并发审批乐观锁、Cache-Aside 缓存与延迟超时关单/指数退避/DLQ 异步任务队列，以及复合索引升级、100% 参数化原生 SQL 键集游标分页与审批待办查询下推） |
-| **当前所处阶段** | `Phase 4 - 中大型企业级后端架构实战——NestJS 深度`（`L30` 已通过，`P4` 即将进入 `L31` 正式验收） |
+| **总体课程进度** | `31 / 42` 课已通过评审（`73.8%`） |
+| **实战项目进度** | `4 / 6` 个项目已验收（`P1`/`P2`/`P3`/`P4` 均已正式 `ACCEPTED`；`P4` 完整交付 NestJS 11 + Fastify 骨架、Zod Fail-Fast、全链路管道、RBAC/ABAC 与 SHA-256 哈希链审计、防超卖悲观行锁/并发审批乐观锁事务、Cache-Aside/延迟队列/DLQ、复合索引/参数化原生 SQL 键集分页/审批待办下推、Pino NDJSON 结构化日志/33 条无冗余脱敏/`AsyncLocalStorage` `traceId` 透传、`/health/live` 与 `/health/ready` 云原生双探针/优雅排空及 7 套共 32 条端到端验收测试全绿） |
+| **当前所处阶段** | `Phase 4 - 中大型企业级后端架构实战——NestJS 深度` 已圆满收官（`L31` 已通过 & `P4` 已正式 `ACCEPTED`，即将开启 `Phase 5`） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **Phase 4 `L31`（Step 1：深度分析 — 企业级可观测基础：Pino 结构化日志、健康探针与后端架构验收，并完成 `P4` 订单审批系统正式结项验收）** |
-| **上次会话交接摘要** | 完成 `L30` 三步走全流程与 `P4` 复合索引/多条件检索/审批待办查询下推落地（独立子 Agent 两轮对抗评审：R1 `REJECTED` 81/100，触发 `B3`/`B6`/`B8`，`R1-01`~`R1-05` → 逐条整改 → R2 `PASSED` 95/100，视角 A 48/50、视角 B 47/50，0 Blocker，全部单项 `>= 9`），产出 2 个零外部依赖独立 Demo（`L30-D01` 10 万行 B-Tree 联合索引/最左前缀/`LOWER()` 失效/覆盖索引 `Index Only Scan` 模拟器含 3 条单测，`L30-D02` Prisma vs Drizzle 风格查询编译、参数化防注入与左模糊/深分页 `OFFSET` 慢查询审计含 3 条单测，实测全部 Break-It Lab）、升级 `projects/p4-order-workflow-backend`（`prisma/schema.prisma` 升级 4 条降序复合索引并通过 `db:validate`，新增 `src/orders/order-query-sql.ts` 参数化原生 SQL 构造器 + Base64URL 键集游标 + `EXPLAIN (ANALYZE, BUFFERS)` 生成器，升级 `orders.schemas.ts`/`orders.types.ts`/`orders.repository.ts`/`orders.service.ts`/`orders.controller.ts` 落地 `GET /api/orders` 多条件键集分页、BOLA 越权筛选拦截与 `GET /api/orders/approval-queue` 经理/财务 ABAC 金额分层与 SoD 排除自审下推，新增 `src/order-query-optimization.test.ts` 6 套共 28 条测试全绿），并在 `docs/glossary.md` 追加 12 组新术语至累计 395 项。 |
+| **下一步默认动作（Next Action）** | 正式开启 **Phase 5**：按“三步走” SOP 启动 **`L32`（Step 1：深度分析 — pnpm Monorepo 工程化：多包拆分、依赖拓扑与共享契约包，并初始化 `projects/p5-teamflow-saas`）** |
+| **上次会话交接摘要** | 完成 `L31` 三步走全流程与 **Phase 4 圆满收官 & `P4` 正式结项验收 `ACCEPTED`**（独立子 Agent 两轮对抗评审：R1 `REJECTED` 83/100，触发 `B8`，`R1-01`~`R1-06` → 逐条整改 → R2 `PASSED` 96/100，视角 A 48/50、视角 B 48/50，0 Blocker，全部单项 `>= 9`），产出 2 个零外部依赖独立 Demo（`L31-D01` Pino NDJSON + `AsyncLocalStorage` 并发 `traceId` 隔离与敏感字段脱敏实验室含 3 条单测，`L31-D02` 真实 `@nestjs/testing` + `FastifyAdapter` `/health/live` vs `/health/ready` 双探针与 `overrideProvider` 503 故障注入实验室含 3 条单测，实测 Break-It Lab）、完成 `projects/p4-order-workflow-backend` 正式结项验收升级（引入 `pino` 与 `@nestjs/testing`，新增 `LOG_LEVEL` Fail-Fast 校验、`src/observability/` `AsyncLocalStorage` 上下文与 33 条无冗余脱敏路径 Pino 日志服务、接入 `RequestIdMiddleware`/`ResponseEnvelopeInterceptor`/`ProblemDetailsFilter`/`main.ts`，新增 `src/health/health.service.ts` 可区分联合类型 `ReadinessReport` 与 `/health/live` & `/health/ready` 双探针及 `BeforeApplicationShutdown` 优雅排空，新增 `src/p4-acceptance.e2e.test.ts` 端到端验收套件，更新 `README.md`，7 套共 32 条测试全绿），并在 `docs/glossary.md` 追加 11 组新术语至累计 406 项。 |
 
 ---
 
@@ -27,7 +27,7 @@
 | **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `ACCEPTED` | `L11` | **已正式结项验收**：完整落地严格领域类型、不可变纯函数、可辨识联合命令分发、泛型集合、深层只读报表、Zod + 原子 JSON 持久化、零依赖 CLI 交互入口与 5 套共 29 条 Vitest 自动化单元测试 |
 | **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `ACCEPTED` | `L18` | **已正式结项验收**：完整落地 Vite 6 + React 19 + TS 5.8 严格模式 + Tailwind CSS v4 `@theme` 设计令牌 + React Router v7 嵌套路由与 `React.lazy` 代码分割 + TanStack Query v5 缓存与乐观回滚 + React Hook Form + Zod 表单与环境变量启动校验 + 无障碍交互式 SVG 数据图表 + 13 套共 64 条 Vitest / Testing Library 自动化测试与 Rollup `manualChunks` 4 分包生产构建全绿 |
 | **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `ACCEPTED` | `L24` | **已正式结项验收**：完整落地 Fastify 5 分层 + Prisma 6/PG 16 五表建模 + Zod 双边界校验 + RFC 7807 + Base64URL 游标分页 + `scrypt`/HS256/原子 Refresh 轮换与 BOLA 归属隔离 + Zod 单一真相源 OpenAPI 3.1 (`/docs/json`) 与 Swagger UI (`/docs`) + 10 套共 34 条离线自动化测试与 2 套可选真实 PostgreSQL 集成测试全绿 |
-| **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `IN_PROGRESS` | `L30` | 已完成 NestJS 11 + `FastifyAdapter` + Prisma 6 骨架（含 `AuditLog`、`InventoryItem` 与 4 条降序复合索引）、Zod Fail-Fast 配置、`@Global() PrismaModule`、全局请求管道、双 `APP_GUARD` 默认拒绝、纯函数 ABAC 策略引擎、不可篡改 SHA-256 哈希链审计模块、按 SKU 排序防死锁悲观行锁预占/核销/驳回释放库存事务、并发审批 `version` CAS 乐观锁、Cache-Aside 缓存与延迟超时关单/指数退避/DLQ 队列、以及多条件键集游标分页、参数化原生 SQL 构造器、BOLA 越权筛选拦截与 `GET /api/orders/approval-queue` 查询下推，6 套共 28 条 Vitest 测试全绿 |
+| **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `ACCEPTED` | `L31` | **已正式结项验收**：完整落地 NestJS 11 + `FastifyAdapter` + Prisma 6 + Pino 9 企业级后端（含 Zod Fail-Fast、`ObservabilityModule` `AsyncLocalStorage` `traceId` 透传与 33 条敏感脱敏路径、双 `APP_GUARD` RBAC/ABAC、不可篡改 SHA-256 哈希链审计、防超卖悲观行锁/乐观锁 CAS 事务、Cache-Aside 缓存与延迟超时/退避/DLQ 队列、4 条降序复合索引与参数化原生 SQL 键集分页、`/health/live` 与 `/health/ready` 双探针与优雅停机排空，7 套共 32 条 Vitest 单元与端到端架构验收测试全绿） |
 | **P5** | `projects/p5-teamflow-saas` | Phase 5 (L32–L37) | `NOT_STARTED` | — | — |
 | **P6** | `projects/p6-ai-spec-ops-platform` | Phase 6 (L38–L42) | `NOT_STARTED` | — | — |
 
@@ -69,7 +69,7 @@
 | Phase 4 | `L28` | 数据一致性与高并发核心：数据库事务、隔离级别与防超卖锁机制 | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
 | Phase 4 | `L29` | 性能加速与异步解耦：Redis 缓存策略与 BullMQ 任务队列 | ✅ | ✅ | ✅ | `92/100 (R2)` | `PASSED` |
 | Phase 4 | `L30` | 数据库进阶：原生 SQL 执行计划、索引设计原则与 Prisma vs Drizzle 深度对比 | ✅ | ✅ | ✅ | `95/100 (R2)` | `PASSED` |
-| Phase 4 | `L31` | 企业级可观测基础：Pino 结构化日志、健康探针与后端架构验收（P4 验收） | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 4 | `L31` | 企业级可观测基础：Pino 结构化日志、健康探针与后端架构验收（P4 验收） | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
 | Phase 5 | `L32` | pnpm Monorepo 工程化：多包拆分、依赖拓扑与共享契约包 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 5 | `L33` | 复杂业务建模：轻量 DDD 分层、领域实体与有限状态机（FSM） | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 5 | `L34` | 多租户 SaaS 架构与数据隔离：从零防止“跨公司串数据”事故 | ⬜ | ⬜ | ⬜ | — | `TODO` |
@@ -87,6 +87,8 @@
 ## 4. 会话交接日志（Session Handoff Log）
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
+
+- **Session 31（`L31` 交付 · Phase 4 圆满收官 & `P4` 正式结项验收 `ACCEPTED`）**：完成 `L31` 三件套（`lessons/phase-04-enterprise-nestjs/L31-observability-health-probes-and-p4-acceptance/`）、2 个零外部依赖独立 Demo（`L31-D01` Pino NDJSON + `AsyncLocalStorage` 并发 `traceId` 隔离与敏感字段脱敏实验室含 3 条单测，`L31-D02` 真实 `@nestjs/testing` + `FastifyAdapter` `/health/live` vs `/health/ready` 双探针与 `overrideProvider` 503 故障注入实验室含 3 条单测，实测 Break-It Lab）、完成 `projects/p4-order-workflow-backend` 正式结项验收升级（引入 `pino@^9.6.0` 与 `@nestjs/testing@^11.0.12`，升级 `env.ts`/`.test.ts` 新增 `LOG_LEVEL` Fail-Fast 校验，新增 `src/observability/` 实现 `AsyncLocalStorage` 上下文与 33 条无冗余脱敏路径 Pino 日志服务，升级 `RequestIdMiddleware`/`ResponseEnvelopeInterceptor`/`ProblemDetailsFilter`/`main.ts` 接入结构化日志与 503 标题映射，新增 `src/health/health.service.ts` 可区分联合类型 `ReadinessReport` 与 `/health/live` & `/health/ready` 双探针及 `BeforeApplicationShutdown` 优雅排空，新增 `src/p4-acceptance.e2e.test.ts` 全链路端到端验收套件并更新 `README.md`，7 套共 32 条测试全绿），并在 `docs/glossary.md` 追加 11 组新术语至累计 406 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 83/100，触发 `B8` → 逐条整改 `R1-01`~`R1-06` → R2 `PASSED` 96/100），全仓 `verify:all` 全绿。下次新会话正式开启 **Phase 5**，直接启动 **`L32`**（pnpm Monorepo 工程化：多包拆分、依赖拓扑与共享契约包，并初始化 `projects/p5-teamflow-saas`）。
 
 - **Session 30（`L30` 交付 · `P4` 复合索引、键集游标分页与审批待办查询下推落地）**：完成 `L30` 三件套（`lessons/phase-04-enterprise-nestjs/L30-sql-explain-indexes-and-prisma-vs-drizzle/`）、2 个零外部依赖独立 Demo（`L30-D01` 10 万行 B-Tree 联合索引/最左前缀/`LOWER()` 失效/覆盖索引 `Index Only Scan` 模拟器含 3 条单测，`L30-D02` Prisma vs Drizzle 风格查询编译、参数化防注入与左模糊/深分页 `OFFSET` 慢查询审计含 3 条单测，实测全部 Break-It Lab）、升级 `projects/p4-order-workflow-backend`（`prisma/schema.prisma` 升级 4 条降序复合索引并通过 `db:validate`，新增 `src/orders/order-query-sql.ts` 参数化原生 SQL 构造器 + Base64URL 键集游标 + `EXPLAIN (ANALYZE, BUFFERS)` 生成器，升级 `orders.schemas.ts`/`orders.types.ts`/`orders.repository.ts`/`orders.service.ts`/`orders.controller.ts` 落地 `GET /api/orders` 多条件键集分页、BOLA 越权筛选拦截与 `GET /api/orders/approval-queue` 经理/财务 ABAC 金额分层与 SoD 排除自审下推，新增 `src/order-query-optimization.test.ts` 6 套共 28 条测试全绿），并在 `docs/glossary.md` 追加 12 组新术语至累计 395 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 81/100，触发 `B3`/`B6`/`B8` → 逐条整改 `R1-01`~`R1-05` → R2 `PASSED` 95/100）。下次新会话直接启动 **`L31`**（企业级可观测基础：Pino 结构化日志、健康探针与后端架构验收，并完成 `P4` 正式结项验收）。
 

@@ -2,10 +2,13 @@ import {
   Catch,
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
+  Optional,
   type ArgumentsHost,
   type ExceptionFilter,
 } from "@nestjs/common";
+import { AppLoggerService } from "../../observability/app-logger.service.js";
 import {
   getRequestId,
   REQUEST_ID_HEADER,
@@ -35,11 +38,16 @@ const HTTP_TITLES: Readonly<Record<number, string>> = {
   409: "Conflict",
   422: "Unprocessable Content",
   500: "Internal Server Error",
+  503: "Service Unavailable",
 };
 
 @Injectable()
 @Catch()
 export class ProblemDetailsFilter implements ExceptionFilter {
+  constructor(
+    @Optional() @Inject(AppLoggerService) private readonly logger?: AppLoggerService,
+  ) {}
+
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const request = ctx.getRequest<FastifyLikeRequest>();
@@ -66,6 +74,28 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         }
         errors = record["errors"];
       }
+    }
+
+    if (status >= 500) {
+      this.logger?.error(
+        {
+          event: "http.request.failed",
+          statusCode: status,
+          instance: request.url,
+          errorName: exception instanceof Error ? exception.name : "UnknownError",
+        },
+        "HTTP 请求发生服务端异常",
+      );
+    } else {
+      this.logger?.warn(
+        {
+          event: "http.request.rejected",
+          statusCode: status,
+          instance: request.url,
+          detail,
+        },
+        "HTTP 请求被业务或安全规则拒绝",
+      );
     }
 
     const body: ProblemDetailsBody = {

@@ -1,5 +1,6 @@
 import { Injectable, type NestMiddleware } from "@nestjs/common";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { runWithRequestContext } from "../../observability/request-context.js";
 import {
   attachRequestId,
   REQUEST_ID_HEADER,
@@ -8,9 +9,9 @@ import {
 
 /**
  * 全局请求追踪中间件：
- * 注意在 FastifyAdapter 下，NestJS Middleware 底层接收的是原生 Node.js
- * IncomingMessage / ServerResponse（即 Fastify 的 req.raw / res.raw），
- * 因此这里使用标准 res.setHeader() 而非 Fastify 专属的 reply.header()。
+ * 1. 解析并清洗 x-request-id（防 CRLF/非法字符注入），写入响应头；
+ * 2. 通过 AsyncLocalStorage 将 requestId/method/path 绑定到整条异步请求链路，
+ *    后续所有 Pino 日志自动携带同一 traceId，无需手工层层传参。
  */
 @Injectable()
 export class RequestIdMiddleware implements NestMiddleware {
@@ -18,6 +19,16 @@ export class RequestIdMiddleware implements NestMiddleware {
     const requestId = resolveOrCreateRequestId(req.headers[REQUEST_ID_HEADER]);
     attachRequestId(req, requestId);
     res.setHeader(REQUEST_ID_HEADER, requestId);
-    next();
+
+    runWithRequestContext(
+      {
+        requestId,
+        method: req.method ?? "UNKNOWN",
+        path: req.url ?? "/",
+      },
+      () => {
+        next();
+      },
+    );
   }
 }
