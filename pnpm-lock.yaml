@@ -572,6 +572,14 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
 
+  demos/L32-D01-shared-contract-drift:
+    dependencies:
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+
+  demos/L32-D02-workspace-topology-guard: {}
+
   projects/p1-cli-expense-tracker:
     dependencies:
       zod:
@@ -697,6 +705,26 @@ importers:
       prisma:
         specifier: ^6.19.2
         version: 6.19.3(typescript@5.9.3)
+
+  projects/p5-teamflow-saas: {}
+
+  projects/p5-teamflow-saas/apps/api:
+    dependencies:
+      '@ts-expert/p5-shared-contracts':
+        specifier: workspace:*
+        version: link:../../packages/shared-contracts
+
+  projects/p5-teamflow-saas/apps/web:
+    dependencies:
+      '@ts-expert/p5-shared-contracts':
+        specifier: workspace:*
+        version: link:../../packages/shared-contracts
+
+  projects/p5-teamflow-saas/packages/shared-contracts:
+    dependencies:
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
 
 packages:
 

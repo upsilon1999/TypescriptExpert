@@ -432,3 +432,12 @@
 | `L31` | 就绪探针 | Readiness Probe (`/health/ready`) | 告诉负载均衡“实例此刻依赖是否正常、能否安全接收新流量”的探针，异常时返回 `503 Service Unavailable` | 失败时仅通知网关摘除流量而不杀容器，待依赖恢复后可秒级自动重新接流 |
 | `L31` | 优雅排空 | Graceful Draining | 收到 `SIGTERM` 停机信号时先将就绪探针切为 `503` 停止接收新请求，再等待在途请求安全收尾并断开连接 | 配合 NestJS `enableShutdownHooks()` 与 `BeforeApplicationShutdown` 实现零报错平滑发版 |
 | `L31` | 测试依赖覆写 | `Test.createTestingModule()` / `overrideProvider` | `@nestjs/testing` 提供的按 Token 精准替换单个外围依赖替身的机制，零侵入业务代码即可模拟极端故障 | 只应替换最外围基础设施边界（如日志流、健康探针），严禁把核心 Service/Guard 全 Mock 掉搞伪验收 |
+
+| `L32` | 多仓库模式 | Polyrepo | 把前端、后端、公共库分别放进多个独立 Git 仓库维护的组织方式，跨端改接口需多仓串联发版 | 容易出现前后端各抄一份 DTO 导致的契约漂移（后端改名编译绿，前端上线直接白屏） |
+| `L32` | 工作区协议 | `workspace:*` Protocol | pnpm 在 `package.json` 中声明“直接链接本仓库同名本地子包”的专用协议，不走外网 npm 下载 | 仅本地私仓消费时永远解析为符号链接；若未来执行 `pnpm publish`，pnpm 会自动替换为具体语义化版本号 |
+| `L32` | 符号链接与硬链接 | Symlink / Hard Link | 符号链接是指向另一路径的快捷方式，硬链接是多个目录入口共享同一份磁盘文件实体 | pnpm 用硬链接共享全局依赖池省硬盘，用符号链接直连工作区子包并隔离非直接依赖 |
+| `L32` | 依赖提升与幽灵依赖 | Dependency Hoisting / Phantom Dependencies | 传统包管理器把间接依赖铺平提升到根 `node_modules` 叫依赖提升；没在自己 `package.json` 声明却侥幸 `import` 成功的叫幽灵依赖 | 一旦上游依赖升级或移除该库，幽灵依赖会让项目无征兆崩溃；pnpm 默认隔离并严防幽灵依赖 |
+| `L32` | 拓扑排序 | Topological Sort (Kahn Algorithm) | 按“先上游被依赖者、后下游消费者”把有向无环图排成线性构建队列的算法 | Kahn 算法每次弹出入度为 0 的包；结束后若仍有入度大于 0 的节点，即可精准定位包级循环依赖环 |
+| `L32` | 包导出映射 | `package.json` `exports` | Node.js 与 TypeScript 官方白名单字段，精确规定外部包只能从哪些入口路径导入，屏蔽内部私密文件 | 配合 `NodeNext` 模块解析可彻底杜绝外部绕过受控入口乱引深层实现文件 |
+| `L32` | 内部即时包 | Internal Just-in-Time Package | Monorepo 内专供同仓消费、将 `exports` 直接指向 `./src/index.ts` 而免去每次改动手工编译 `dist/` 的共享包模式 | 适合私有工作区内的 `shared-contracts`，配合 `tsc --noEmit`、`Vitest`、`tsx` 实现改契约即秒级全端联动 |
+| `L32` | 架构边界门禁 | Architecture Boundary Guard | 通过脚本或静态规则在本地与 CI 自动扫描 `package.json` 与 `import`，拦截跨包翻墙、反向依赖、循环依赖与环境污染的确定性护栏 | 与项目级 `AGENTS.md` 搭配构成 Stage 3 企业实战期的双保险，防止人类或 AI 破坏 Monorepo 拓扑 |

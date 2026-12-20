@@ -1,0 +1,13 @@
+{
+  "name": "@ts-expert/p5-teamflow-saas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Phase 5 旗舰实战项目：TeamFlow 多租户研发协作与工单流转 SaaS 平台（pnpm Monorepo）",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "test": "node scripts/check-boundaries.mjs",
+    "verify:p5": "node scripts/check-boundaries.mjs && pnpm --filter @ts-expert/p5-shared-contracts --filter @ts-expert/p5-api --filter @ts-expert/p5-web run typecheck && pnpm --filter @ts-expert/p5-shared-contracts --filter @ts-expert/p5-api --filter @ts-expert/p5-web run test"
+  }
+}

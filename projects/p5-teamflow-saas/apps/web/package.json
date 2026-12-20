@@ -1,0 +1,13 @@
+{
+  "name": "@ts-expert/p5-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ts-expert/p5-shared-contracts": "workspace:*"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@ts-expert/demo-l32-d01-shared-contract-drift",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  }
+}

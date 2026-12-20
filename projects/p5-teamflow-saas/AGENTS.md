@@ -1,0 +1,38 @@
+# AGENTS.md — TeamFlow SaaS (`p5-teamflow-saas`) 架构边界与 AI 协作宪法
+
+> 本文件是 `projects/p5-teamflow-saas` 的项目级工程规范，适用于所有人类工程师与 AI 编码助手。任何新增功能或重构均须先遵守以下硬性边界。
+
+## 1. Monorepo 分层与单向依赖拓扑（DAG）
+
+```text
+apps/web  (@ts-expert/p5-web)  ──┐
+                                  ├──▶  packages/shared-contracts (@ts-expert/p5-shared-contracts)
+apps/api  (@ts-expert/p5-api)  ──┘
+```
+
+1. **只允许单向向下依赖**：`apps/*` 可通过 `"workspace:*"` 依赖 `packages/*`；严禁 `packages/*` 反向依赖 `apps/*`。
+2. **禁止应用层平级直连**：严禁 `apps/web` 直接依赖或导入 `apps/api` 的任何代码，反之亦然。
+3. **禁止跨包相对路径翻墙**：严禁使用 `../../packages/...` 或 `../../apps/...` 绕过 `package.json` 的 `exports` 白名单导入文件。
+4. **严防共享契约包环境污染**：`packages/shared-contracts` 只能包含纯 TypeScript 类型、Zod Schema、常量与纯校验函数；严禁引入 `node:*` 内置模块、React/DOM API、NestJS、Fastify 或 Prisma 客户端。
+
+## 2. 依赖声明与类型安全红线
+
+1. **杜绝幽灵依赖**：任何子包在 `src/` 中直接导入的第三方或工作区包，必须显式声明在该子包自身的 `package.json` 中。
+2. **严格类型与零随意 `any`**：所有子包必须继承根 `tsconfig.base.json`，严禁使用 `: any`、`as any` 或 `@ts-ignore`。
+3. **契约单一真相源（SSOT）**：所有前后端共享的 DTO、枚举、错误码必须定义在 `@ts-expert/p5-shared-contracts` 中，前端与后端禁止私自手抄重复接口类型。
+
+## 3. 提交前强制自动化门禁
+
+每次改动（含 AI 协助生成的代码）必须依次执行并通过：
+
+```powershell
+pnpm --filter @ts-expert/p5-teamflow-saas run check:boundaries
+pnpm --filter @ts-expert/p5-shared-contracts run typecheck
+pnpm --filter @ts-expert/p5-shared-contracts run test
+pnpm --filter @ts-expert/p5-api run typecheck
+pnpm --filter @ts-expert/p5-api run test
+pnpm --filter @ts-expert/p5-web run typecheck
+pnpm --filter @ts-expert/p5-web run test
+```
+
+> **AI 红灯禁令**：严禁为凑通过而放宽 `scripts/check-boundaries.mjs` 规则、删除测试断言或关闭严格 TS 选项。
