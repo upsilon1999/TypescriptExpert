@@ -1,13 +1,16 @@
 import "reflect-metadata";
 import { afterEach, describe, expect, it } from "vitest";
+import { Controller, Get, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import { AppModule } from "./app.module.js";
+import { CommonModule } from "./common/common.module.js";
+import { REQUEST_ID_HEADER } from "./common/request-id.js";
 import { PrismaService } from "./prisma/prisma.service.js";
 
-async function createTestApp(): Promise<NestFastifyApplication> {
+async function createTestApp(rootModule: new () => unknown = AppModule): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
-    AppModule,
+    rootModule,
     new FastifyAdapter(),
     { logger: false },
   );
@@ -16,7 +19,21 @@ async function createTestApp(): Promise<NestFastifyApplication> {
   return app;
 }
 
-describe("P4 AppModule DI 装配、健康探针与订单骨架", () => {
+@Controller("internal-crash")
+class CrashTestController {
+  @Get()
+  crash(): never {
+    throw new Error("DB_FATAL: postgres://order_admin:TopSecret99@10.0.1.5:5433/prod refused");
+  }
+}
+
+@Module({
+  imports: [CommonModule],
+  controllers: [CrashTestController],
+})
+class CrashTestModule {}
+
+describe("P4 AppModule DI 装配、请求全管道与订单骨架", () => {
   const activeApps: NestFastifyApplication[] = [];
 
   afterEach(async () => {
@@ -28,7 +45,7 @@ describe("P4 AppModule DI 装配、健康探针与订单骨架", () => {
     }
   });
 
-  it("全局 PrismaModule 可跨模块注入 HealthController，停机时自动释放连接", async () => {
+  it("全局 PrismaModule 可跨模块注入 HealthController，返回统一响应信封并在停机时释放连接", async () => {
     const app = await createTestApp();
     activeApps.push(app);
 
@@ -42,19 +59,51 @@ describe("P4 AppModule DI 装配、健康探针与订单骨架", () => {
 
     const response = await app.inject({ method: "GET", url: "/health" });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({
+    const headerRequestId = response.headers[REQUEST_ID_HEADER];
+    expect(typeof headerRequestId).toBe("string");
+
+    const body = response.json<{
+      data: Record<string, unknown>;
+      meta: { requestId: string; durationMs: number };
+    }>();
+    expect(body.data).toEqual({
       status: "ok",
       service: "p4-order-workflow-backend",
       storageDriver: "memory",
       database: "memory-mode",
     });
+    expect(body.meta.requestId).toBe(headerRequestId);
+    expect(body.meta.durationMs).toBeGreaterThanOrEqual(0);
 
     await app.close();
     activeApps.pop();
     expect(disconnected).toBe(true);
   });
 
-  it("OrdersModule 通过 Symbol Token 注入仓储并跑通创建与查询闭环", async () => {
+  it("RequestIdMiddleware 透传合法 x-request-id，并自动替换含非法换行/字符的危险请求头", async () => {
+    const app = await createTestApp();
+    activeApps.push(app);
+
+    const customId = "trace-order-2026-001";
+    const validRes = await app.inject({
+      method: "GET",
+      url: "/health",
+      headers: { [REQUEST_ID_HEADER]: customId },
+    });
+    expect(validRes.headers[REQUEST_ID_HEADER]).toBe(customId);
+    expect(validRes.json<{ meta: { requestId: string } }>().meta.requestId).toBe(customId);
+
+    const dirtyRes = await app.inject({
+      method: "GET",
+      url: "/health",
+      headers: { [REQUEST_ID_HEADER]: "bad id with spaces; DROP TABLE" },
+    });
+    const regeneratedId = String(dirtyRes.headers[REQUEST_ID_HEADER]);
+    expect(regeneratedId).not.toContain("DROP TABLE");
+    expect(regeneratedId.length).toBeGreaterThan(10);
+  });
+
+  it("OrdersModule 通过 ZodValidationPipe 校验并跑通创建、列表与按 ID 查询闭环", async () => {
     const app = await createTestApp();
     activeApps.push(app);
 
@@ -69,41 +118,100 @@ describe("P4 AppModule DI 装配、健康探针与订单骨架", () => {
     });
 
     expect(createRes.statusCode).toBe(201);
-    const created = createRes.json<{ id: string; orderNo: string; status: string }>();
-    expect(created.orderNo).toBe("PO-2026-0001");
-    expect(created.status).toBe("PENDING_APPROVAL");
+    const created = createRes.json<{
+      data: { id: string; orderNo: string; status: string };
+      meta: { requestId: string };
+    }>();
+    expect(created.data.orderNo).toBe("PO-2026-0001");
+    expect(created.data.status).toBe("PENDING_APPROVAL");
+    expect(created.meta.requestId).toBe(createRes.headers[REQUEST_ID_HEADER]);
 
     const listRes = await app.inject({ method: "GET", url: "/api/orders" });
     expect(listRes.statusCode).toBe(200);
-    expect(listRes.json<{ items: unknown[] }>().items).toHaveLength(1);
+    expect(listRes.json<{ data: { items: unknown[] } }>().data.items).toHaveLength(1);
+
+    const detailRes = await app.inject({ method: "GET", url: `/api/orders/${created.data.id}` });
+    expect(detailRes.statusCode).toBe(200);
+    expect(detailRes.json<{ data: { title: string } }>().data.title).toBe("采购 5 台研发显示器");
   });
 
-  it("OrdersService 拦截非法金额并返回 400", async () => {
+  it("ZodValidationPipe 拦截非法金额与多余字段（.strict()），并由 ProblemDetailsFilter 输出 RFC 7807", async () => {
     const app = await createTestApp();
     activeApps.push(app);
 
     const badRes = await app.inject({
       method: "POST",
       url: "/api/orders",
+      headers: { [REQUEST_ID_HEADER]: "req-bad-order-01" },
       payload: {
         requesterId: "emp_alice",
         title: "非法负数订单",
         totalCents: -100,
+        status: "APPROVED",
       },
     });
 
     expect(badRes.statusCode).toBe(400);
+    expect(String(badRes.headers["content-type"])).toContain("application/problem+json");
+    expect(badRes.headers[REQUEST_ID_HEADER]).toBe("req-bad-order-01");
+
+    const problem = badRes.json<{
+      status: number;
+      detail: string;
+      requestId: string;
+      errors: Array<{ path: string; message: string }>;
+    }>();
+    expect(problem.status).toBe(400);
+    expect(problem.detail).toBe("请求参数校验失败");
+    expect(problem.requestId).toBe("req-bad-order-01");
+    expect(problem.errors.some((e) => e.path === "totalCents")).toBe(true);
+    expect(problem.errors.some((e) => e.message.includes("status"))).toBe(true);
   });
 
-  it("空请求体触发判空保护返回 400 而非 500", async () => {
+  it("空请求体与非法路径参数均返回 400 RFC 7807；不存在的合法订单 ID 返回 404 RFC 7807", async () => {
     const app = await createTestApp();
     activeApps.push(app);
 
-    const emptyRes = await app.inject({
+    const emptyRes = await app.inject({ method: "POST", url: "/api/orders" });
+    expect(emptyRes.statusCode).toBe(400);
+    expect(String(emptyRes.headers["content-type"])).toContain("application/problem+json");
+
+    const badParamRes = await app.inject({ method: "GET", url: "/api/orders/invalid-id" });
+    expect(badParamRes.statusCode).toBe(400);
+    expect(String(badParamRes.headers["content-type"])).toContain("application/problem+json");
+
+    const notFoundRes = await app.inject({ method: "GET", url: "/api/orders/ord_999" });
+    expect(notFoundRes.statusCode).toBe(404);
+    expect(String(notFoundRes.headers["content-type"])).toContain("application/problem+json");
+    expect(notFoundRes.json<{ detail: string }>().detail).toContain("ord_999");
+
+    const invalidJsonRes = await app.inject({
       method: "POST",
       url: "/api/orders",
+      headers: { "content-type": "application/json" },
+      payload: "{not-valid-json",
     });
+    expect(invalidJsonRes.statusCode).toBe(400);
+    expect(String(invalidJsonRes.headers["content-type"])).toContain("application/problem+json");
+    expect(invalidJsonRes.json<{ detail: string }>().detail).toContain("not valid JSON");
+  });
 
-    expect(emptyRes.statusCode).toBe(400);
+  it("未知 500 内部异常由 ProblemDetailsFilter 严格脱敏，绝不泄露数据库密码与内网地址", async () => {
+    const app = await createTestApp(CrashTestModule);
+    activeApps.push(app);
+
+    const crashRes = await app.inject({ method: "GET", url: "/internal-crash" });
+    expect(crashRes.statusCode).toBe(500);
+    expect(String(crashRes.headers["content-type"])).toContain("application/problem+json");
+    const headerRequestId = crashRes.headers[REQUEST_ID_HEADER];
+    expect(typeof headerRequestId).toBe("string");
+    expect(String(headerRequestId).length).toBeGreaterThan(0);
+    expect(crashRes.body).not.toContain("TopSecret99");
+    expect(crashRes.body).not.toContain("10.0.1.5");
+    expect(crashRes.json<{ detail: string; status: number; requestId: string }>()).toMatchObject({
+      status: 500,
+      detail: "服务器内部错误，请稍后重试",
+      requestId: headerRequestId,
+    });
   });
 });

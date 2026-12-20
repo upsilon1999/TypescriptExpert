@@ -1,10 +1,10 @@
-import { BadRequestException, Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { ORDER_REPOSITORY, type OrderRepository } from "./orders.repository.js";
 import type { CreateOrderInput, OrderEntity } from "./orders.types.js";
 
 @Injectable()
 export class OrdersService {
-  // 仅用于 L25 内存演示阶段生成模拟递增单号；L28 接入 PostgreSQL 后将由数据库主键/序列接管。
+  // 仅用于当前内存演示阶段生成模拟递增单号；L28 接入 PostgreSQL 后将由数据库主键/序列接管。
   // 注意：企业级单例 Service 严禁存放请求级用户状态（如 currentUserId）以防并发串味。
   private sequence = 1;
 
@@ -23,7 +23,7 @@ export class OrdersService {
     const order: OrderEntity = {
       id: `ord_${seq}`,
       orderNo: `PO-2026-${String(seq).padStart(4, "0")}`,
-      requesterId: input.requesterId.trim() || "anonymous",
+      requesterId: input.requesterId.trim(),
       title,
       totalCents: input.totalCents,
       status: "PENDING_APPROVAL",
@@ -34,5 +34,13 @@ export class OrdersService {
 
   listOrders(): readonly OrderEntity[] {
     return this.repo.findAll();
+  }
+
+  getOrderById(id: string): OrderEntity {
+    const found = this.repo.findById(id);
+    if (!found) {
+      throw new NotFoundException(`订单 ${id} 不存在`);
+    }
+    return found;
   }
 }

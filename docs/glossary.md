@@ -364,3 +364,13 @@
 | `L25` | 装饰器元数据反射 | `reflect-metadata` / `emitDecoratorMetadata` / `design:paramtypes` | `tsc` 开启 `emitDecoratorMetadata` 后把构造函数参数类信息写入运行时元数据的机制 | `tsx` 与 `Vitest` 底层的 `esbuild` 不支持 `emitDecoratorMetadata`，推荐始终显式编写 `@Inject(...)` 彻底免疫元数据缺失 |
 | `L25` | HTTP 平台适配器与优雅停机 | `FastifyAdapter` / `NestFactory` / `enableShutdownHooks()` / `abortOnError` | NestJS 把上层架构架接到底层 Fastify 引擎的转接头；`enableShutdownHooks()` 在退出时自动触发 `onModuleDestroy()` | 测试启动失败断言时必须传 `abortOnError: false`，否则 `NestFactory` 默认直接 `process.exit(1)` 杀掉测试进程 |
 | `L25` | 循环依赖与有向无环图 | Circular Dependency / `forwardRef()` / DAG (Directed Acyclic Graph) | 模块或服务 A 依赖 B、B 又直接或间接依赖 A 形成的初始化死结；健康的依赖结构应是“有向无环图（DAG）”——箭头只朝单向走、绝不绕回起点 | 严禁遇到报错就盲目到处塞 `forwardRef()`，优先抽离公共底层服务把环状依赖拉直为有向无环图 |
+
+| `L26` | 横切关注点与面向切面编程 | Cross-Cutting Concerns / `AOP` | 日志、鉴权、参数校验、异常兜底等贯穿多个业务接口的公共需求，将其从业务代码抽离到外围管道统一处理的设计思想 | 严禁把重复的 `try/catch` 和参数判空复制粘贴进几十个 Controller 方法，应交由 NestJS 5 大切面组件各司其职 |
+| `L26` | NestJS 中间件 | `NestMiddleware` / `MiddlewareConsumer` | 处于请求最外层、路由匹配前的预处理组件，通过 `NestModule.configure()` 绑定路由，常用于生成和透传 `requestId` | 在 `FastifyAdapter` 下 Middleware 接收原生 Node `IncomingMessage`/`ServerResponse`，写头须用 `res.setHeader()` 且务必调用 `next()` |
+| `L26` | 守卫与执行上下文 | `CanActivate` / `Guard` / `ExecutionContext` | 决定请求是否有权继续访问目标路由的安检闸机，`ExecutionContext` 提供目标 Controller 与方法信息供权限判断 | Guard 只回答放行（`true`）或拒绝（`false`/抛 401/403），不应承担请求体字段清洗与格式化职责 |
+| `L26` | 拦截器与调用处理器 | `NestInterceptor` / `CallHandler` / `RxJS` / `Observable` | 像双向洋葱壳环绕在 Controller 前后的切面组件，借助响应式流库 `RxJS` 的 `Observable`（事件/响应流传送带），通过 `return next.handle().pipe(map(...))` 实现耗时统计与统一响应信封 | 严禁漏写 `return next.handle()` 或 `map` 内的 `return`，否则会导致请求挂起或空响应体；下游抛错时 `map` 会被跳过 |
+| `L26` | 管道与参数元数据 | `PipeTransform` / `Pipe` / `ArgumentMetadata` | 进入 Controller 方法前对 `@Body`/`@Query`/`@Param` 进行运行时校验与类型转换的专用安检台 | 推荐手写通用 `ZodValidationPipe` 保持前后端与运行时/编译期单一真相源，并在写接口 Schema 启用 `.strict()` |
+| `L26` | 异常过滤器与参数宿主 | `ExceptionFilter` / `@Catch()` / `ArgumentsHost` | 捕获管道与业务层抛出的所有异常并通过 `ArgumentsHost` 统一输出标准错误响应（如 RFC 7807）的兜底机制 | `@Catch()` 兜底未知非 `HttpException` 异常时必须返回固定脱敏 `500` 文案，绝不可透传 `exception.message` 或堆栈 |
+| `L26` | 全局切面提供者令牌 | `APP_FILTER` / `APP_INTERCEPTOR` / `APP_PIPE` / `APP_GUARD` | NestJS 内置在 `@nestjs/core` 中的全局切面注册令牌，将全局过滤器或拦截器纳入 DI 容器统一管理 | 优先在 `CommonModule` 用 Token 注册而非 `main.ts` 的 `app.useGlobal*()`，确保支持 DI 注入且集成测试环境 100% 生效 |
+| `L26` | 请求追踪编号 | Request ID / `x-request-id` | 分配给每次 HTTP 请求的唯一追踪标识，贯通请求头、响应头与服务端日志，便于线上秒级定位故障请求 | 复用客户端传入的 `x-request-id` 前必须做白名单正则与长度清洗（如 `/^[a-zA-Z0-9._-]{1,64}$/`），防止 CRLF 日志注入 |
+| `L26` | 批量赋值漏洞 | Mass Assignment | 攻击者在请求体中偷塞未授权字段（如 `status: "APPROVED"` 或 `role: "admin"`），服务端未过滤直接落库导致的越权漏洞 | 在 Zod DTO Schema 末尾显式加上 `.strict()` 或仅解构白名单字段，第一时间以 `400` 拒绝契约外的多余字段 |

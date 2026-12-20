@@ -1,3 +1,5 @@
+import type { CreateOrderInput as SchemaCreateOrderInput } from "./orders.schemas.js";
+
 export type OrderStatus = "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "CANCELLED";
 
 export interface OrderEntity {
@@ -10,8 +12,4 @@ export interface OrderEntity {
   readonly createdAt: string;
 }
 
-export interface CreateOrderInput {
-  readonly requesterId: string;
-  readonly title: string;
-  readonly totalCents: number;
-}
+export type CreateOrderInput = SchemaCreateOrderInput;

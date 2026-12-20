@@ -1,4 +1,6 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Param, Post } from "@nestjs/common";
+import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe.js";
+import { CreateOrderSchema, OrderIdParamSchema } from "./orders.schemas.js";
 import { OrdersService } from "./orders.service.js";
 import type { CreateOrderInput, OrderEntity } from "./orders.types.js";
 
@@ -11,14 +13,18 @@ export class OrdersController {
     return { items: this.ordersService.listOrders() };
   }
 
+  @Get(":id")
+  getOrderById(
+    @Param("id", new ZodValidationPipe(OrderIdParamSchema)) id: string,
+  ): OrderEntity {
+    return this.ordersService.getOrderById(id);
+  }
+
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  createOrder(@Body() body?: Partial<CreateOrderInput>): OrderEntity {
-    const payload = body ?? {};
-    return this.ordersService.createOrder({
-      requesterId: typeof payload.requesterId === "string" ? payload.requesterId : "",
-      title: typeof payload.title === "string" ? payload.title : "",
-      totalCents: typeof payload.totalCents === "number" ? payload.totalCents : Number.NaN,
-    });
+  createOrder(
+    @Body(new ZodValidationPipe(CreateOrderSchema)) dto: CreateOrderInput,
+  ): OrderEntity {
+    return this.ordersService.createOrder(dto);
   }
 }
