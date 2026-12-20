@@ -1,5 +1,7 @@
 import type {
+  ApprovalQueueQueryInput as SchemaApprovalQueueQueryInput,
   CreateOrderInput as SchemaCreateOrderInput,
+  ListOrdersQueryInput as SchemaListOrdersQueryInput,
   OrderDecisionInput as SchemaOrderDecisionInput,
   OrderLineItemInput,
 } from "./orders.schemas.js";
@@ -31,5 +33,42 @@ export interface OrderEntity {
   readonly createdAt: string;
 }
 
+export interface OrderCursorPayload {
+  readonly createdAt: string;
+  readonly id: string;
+}
+
+export interface OrderSearchFilters {
+  readonly status?: OrderStatus;
+  readonly requesterId?: string;
+  readonly excludeRequesterId?: string;
+  readonly minCents?: number;
+  readonly maxCents?: number;
+  readonly cursor?: OrderCursorPayload;
+  readonly limit: number;
+}
+
+export interface OrderPageMeta {
+  readonly limit: number;
+  readonly hasNextPage: boolean;
+  readonly nextCursor: string | null;
+}
+
+export interface OrderQueryPlanHint {
+  readonly strategy: "INDEX_SCAN" | "SEQ_SCAN";
+  readonly indexName: string | null;
+  readonly scannedRows: number;
+  readonly totalRows: number;
+  readonly usesKeysetPagination: boolean;
+}
+
+export interface OrderPageResult {
+  readonly items: readonly OrderEntity[];
+  readonly pageInfo: OrderPageMeta;
+  readonly queryPlan: OrderQueryPlanHint;
+}
+
 export type CreateOrderInput = SchemaCreateOrderInput;
 export type OrderDecisionInput = SchemaOrderDecisionInput;
+export type ListOrdersQueryInput = SchemaListOrdersQueryInput;
+export type ApprovalQueueQueryInput = SchemaApprovalQueueQueryInput;

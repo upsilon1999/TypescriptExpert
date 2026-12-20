@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+export const OrderStatusSchema = z.enum([
+  "PENDING_APPROVAL",
+  "APPROVED",
+  "REJECTED",
+  "CANCELLED",
+]);
+
 export const OrderLineItemSchema = z
   .object({
     sku: z
@@ -41,6 +48,72 @@ export const OrderIdParamSchema = z
   .trim()
   .regex(/^ord_[0-9]+$/, "订单 ID 格式不正确（示例：ord_1）");
 
+const OptionalPositiveIntQuerySchema = z.preprocess(
+  (value) => (value === undefined || value === "" ? undefined : Number(value)),
+  z
+    .number({ invalid_type_error: "数值查询参数必须是整数" })
+    .int("数值查询参数必须是整数")
+    .positive("数值查询参数必须大于 0")
+    .optional(),
+);
+
+export const ListOrdersQuerySchema = z
+  .object({
+    status: OrderStatusSchema.optional(),
+    requesterId: z
+      .string()
+      .trim()
+      .regex(/^[a-zA-Z0-9._-]{2,64}$/, "requesterId 格式不正确")
+      .optional(),
+    minCents: OptionalPositiveIntQuerySchema,
+    maxCents: OptionalPositiveIntQuerySchema,
+    limit: z.preprocess(
+      (value) => (value === undefined || value === "" ? 20 : Number(value)),
+      z
+        .number({ invalid_type_error: "limit 必须是整数" })
+        .int("limit 必须是整数")
+        .min(1, "limit 至少为 1")
+        .max(100, "limit 最多为 100"),
+    ),
+    cursor: z
+      .string()
+      .trim()
+      .min(4, "cursor 格式无效")
+      .max(256, "cursor 长度超出上限")
+      .optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.minCents !== undefined && data.maxCents !== undefined && data.minCents > data.maxCents) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["minCents"],
+        message: "minCents 不能大于 maxCents",
+      });
+    }
+  });
+
+export const ApprovalQueueQuerySchema = z
+  .object({
+    limit: z.preprocess(
+      (value) => (value === undefined || value === "" ? 20 : Number(value)),
+      z
+        .number({ invalid_type_error: "limit 必须是整数" })
+        .int("limit 必须是整数")
+        .min(1, "limit 至少为 1")
+        .max(100, "limit 最多为 100"),
+    ),
+    cursor: z
+      .string()
+      .trim()
+      .min(4, "cursor 格式无效")
+      .max(256, "cursor 长度超出上限")
+      .optional(),
+  })
+  .strict();
+
 export type OrderLineItemInput = z.infer<typeof OrderLineItemSchema>;
 export type CreateOrderInput = z.infer<typeof CreateOrderSchema>;
 export type OrderDecisionInput = z.infer<typeof OrderDecisionSchema>;
+export type ListOrdersQueryInput = z.infer<typeof ListOrdersQuerySchema>;
+export type ApprovalQueueQueryInput = z.infer<typeof ApprovalQueueQuerySchema>;

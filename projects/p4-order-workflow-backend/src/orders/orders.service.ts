@@ -13,14 +13,22 @@ import { CACHE_STORE, type CacheStore } from "../cache/cache.types.js";
 import { parseEnv } from "../config/env.js";
 import { OrderWorkflowJobsService } from "../queue/order-workflow-jobs.service.js";
 import { INVENTORY_REPOSITORY, type InventoryRepository } from "./inventory.repository.js";
-import { canViewOrder, evaluateOrderDecisionPolicy } from "./order-policy.js";
+import {
+  canViewOrder,
+  evaluateOrderDecisionPolicy,
+  MANAGER_APPROVAL_LIMIT_CENTS,
+} from "./order-policy.js";
+import { decodeOrderCursor } from "./order-query-sql.js";
 import { ORDER_REPOSITORY, type OrderRepository } from "./orders.repository.js";
 import type {
+  ApprovalQueueQueryInput,
   CreateOrderInput,
   InventoryItemEntity,
+  ListOrdersQueryInput,
   OrderDecisionInput,
   OrderEntity,
   OrderLineItem,
+  OrderPageResult,
 } from "./orders.types.js";
 
 function toOrderSnapshot(order: OrderEntity): Readonly<Record<string, unknown>> {
@@ -167,9 +175,67 @@ export class OrdersService implements OnModuleInit {
     return saved;
   }
 
-  listOrders(actor: AuthActor): readonly OrderEntity[] {
-    const all = this.repo.findAll();
-    return all.filter((order) => canViewOrder(actor, order));
+  listOrders(
+    actor: AuthActor,
+    query: ListOrdersQueryInput,
+    requestId: string,
+  ): OrderPageResult {
+    // 安全下推（BOLA 防越权）：普通员工严禁筛选他人订单，未传 requesterId 时强制绑定为 actor.id
+    let effectiveRequesterId = query.requesterId;
+    if (actor.role === "EMPLOYEE") {
+      if (query.requesterId !== undefined && query.requesterId !== actor.id) {
+        this.auditService.record({
+          requestId,
+          actorId: actor.id,
+          actorRole: actor.role,
+          action: "ORDER_VIEW_DENIED",
+          resourceType: "ORDER",
+          resourceId: `requester:${query.requesterId}`,
+          outcome: "DENIED",
+          reason: "BOLA 归属隔离拦截：员工不可按他人 requesterId 筛选订单列表",
+        });
+        throw new ForbiddenException("员工无权查询他人提交的订单列表");
+      }
+      effectiveRequesterId = actor.id;
+    }
+
+    const decodedCursor = query.cursor !== undefined ? decodeOrderCursor(query.cursor) : undefined;
+    return this.repo.search({
+      ...(query.status !== undefined ? { status: query.status } : {}),
+      ...(effectiveRequesterId !== undefined ? { requesterId: effectiveRequesterId } : {}),
+      ...(query.minCents !== undefined ? { minCents: query.minCents } : {}),
+      ...(query.maxCents !== undefined ? { maxCents: query.maxCents } : {}),
+      ...(decodedCursor !== undefined ? { cursor: decodedCursor } : {}),
+      limit: query.limit,
+    });
+  }
+
+  /**
+   * 审批待办队列（查询下推 Predicate Pushdown）：
+   * 将 ABAC 金额分层规则与 SoD 禁止自审直接下推到复合索引 (status, totalCents, createdAt DESC) 检索，
+   * 彻底消灭“全表拉进内存再 Array.filter”的性能灾难。
+   */
+  listApprovalQueue(actor: AuthActor, query: ApprovalQueueQueryInput): OrderPageResult {
+    const decodedCursor = query.cursor !== undefined ? decodeOrderCursor(query.cursor) : undefined;
+    if (actor.role === "MANAGER") {
+      return this.repo.search({
+        status: "PENDING_APPROVAL",
+        excludeRequesterId: actor.id,
+        maxCents: MANAGER_APPROVAL_LIMIT_CENTS,
+        ...(decodedCursor !== undefined ? { cursor: decodedCursor } : {}),
+        limit: query.limit,
+      });
+    }
+    if (actor.role === "FINANCE") {
+      return this.repo.search({
+        status: "PENDING_APPROVAL",
+        excludeRequesterId: actor.id,
+        minCents: MANAGER_APPROVAL_LIMIT_CENTS + 1,
+        ...(decodedCursor !== undefined ? { cursor: decodedCursor } : {}),
+        limit: query.limit,
+      });
+    }
+    throw new ForbiddenException(`角色 ${actor.role} 无权拉取审批待办队列`);
   }
 
   async getOrderById(actor: AuthActor, id: string, requestId: string): Promise<OrderEntity> {

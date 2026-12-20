@@ -28,8 +28,10 @@ model Order {
   items        OrderItem[]
   approvalLogs ApprovalLog[]
 
-  @@index([requesterId, createdAt])
-  @@index([status, createdAt])
+  @@index([status, requesterId, createdAt(sort: Desc), id(sort: Desc)], map: "idx_orders_status_requester_created_desc")
+  @@index([status, totalCents, createdAt(sort: Desc)], map: "idx_orders_status_amount_created_desc")
+  @@index([requesterId, createdAt(sort: Desc), id(sort: Desc)], map: "idx_orders_requester_created_desc")
+  @@index([createdAt(sort: Desc), id(sort: Desc)], map: "idx_orders_created_desc")
   @@map("orders")
 }
 

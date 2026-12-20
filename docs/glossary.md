@@ -407,3 +407,16 @@
 | `L29` | 延迟任务 | Delayed Job | 投递时不立刻执行、而是预约在指定延迟毫秒后才被 Worker 领走的任务（如 30 分钟未审批自动关单） | 严禁在生产环境用进程内 `setTimeout` 代替持久化延迟队列，重启即丢单锁死库存 |
 | `L29` | 指数退避重试 | Exponential Backoff | 任务失败后的等待间隔按 2 的幂次递增（如 `1s → 2s → 4s`），避免狂轰滥炸打垮正在恢复的下游 | 务必配合有限的 `attempts` 上限使用，绝不可设置无限重试拖死 Worker |
 | `L29` | 死信队列 | Dead Letter Queue (`DLQ`) | 专门收容重试次数全部耗尽仍失败任务的隔离区，保留载荷与报错现场供告警与人工重放 | 生产 BullMQ 须配置 `removeOnFail: false` 并监控 `failed` 队列长度，杜绝静默丢单 |
+
+| `L30` | B-Tree 索引 | B-Tree Index | PostgreSQL 默认的多层平衡目录树索引，支持等值、范围与有序排序，百万级数据通常只需 3~4 次读页即可定位 | 仅在等值、范围和右模糊（`'abc%'`）下有效，无法加速左模糊（`'%abc%'`） |
+| `L30` | 写放大 | Write Amplification | 每写入或更新一条主表记录时，数据库必须同步维护表上全部相关索引树，导致写入开销成倍放大的现象 | 索引绝非越多越好，应围绕高频核心查询设计少而精的联合索引 |
+| `L30` | 联合索引 / 复合索引 | Composite Index | 将多个列按固定先后顺序共同编进同一棵 B-Tree 中的索引，用于加速多条件组合过滤与排序 | 列顺序决定生效范围，通常遵循“等值列在前、排序/范围列在后”原则 |
+| `L30` | 最左前缀原则 | Leftmost Prefix Rule | 联合索引 `(a, b, c)` 必须从最左列 `a` 开始连续匹配，跳过 `a` 直接查 `b` 或 `c` 通常无法直接命中 | 切勿对最左索引列套用函数（如 `LOWER(col)`）或隐式类型转换，否则索引直接失效 |
+| `L30` | 回表 | Table Lookup / Heap Fetch | 先查索引拿到主表物理行位置，再跳回主表（Heap）读取索引里不存在的其他字段的二次寻址操作 | 避免在高频列表接口习惯性写 `SELECT *`，防止大量无谓回表 |
+| `L30` | 覆盖索引 | Covering Index / `INCLUDE` | 查询所需全部列都包含在索引键或其 `INCLUDE` 附加列中，数据库只查索引即可返回结果（0 回表） | PostgreSQL 需配合 `VACUUM` 维护可见性映射，否则仍可能出现少量 `Heap Fetches` |
+| `L30` | 执行计划 | Execution Plan / `EXPLAIN (ANALYZE, BUFFERS)` | 查询优化器制定的 SQL 执行路线图；加 `ANALYZE, BUFFERS` 会真实执行并返回耗时、行数与内存/磁盘读页数 | 分析 `UPDATE`/`DELETE` 时必须包在 `BEGIN; ...; ROLLBACK;` 事务中，防止误改生产数据 |
+| `L30` | 全表扫描与索引扫描 | `Seq Scan` / `Index Scan` / `Index Only Scan` | `Seq Scan` 逐页扫整表；`Index Scan` 走索引并回表；`Index Only Scan` 走覆盖索引免回表 | 看到 `Index Scan` 并不代表已调优完毕，还需核对 `Rows Removed by Filter` 与 `Buffers` |
+| `L30` | 键集分页 | Keyset Pagination | 用上一页末尾记录的排序键元组（如 `(created_at, id) < ($1, $2)`）作下一页起点条件的稳定高效分页法 | 配合 `LIMIT (limit + 1)` 探测 `hasNextPage`，彻底消灭深分页 `OFFSET` 性能断崖 |
+| `L30` | 查询下推 | Predicate Pushdown | 将原本在应用层内存中用 `Array.filter` 执行的过滤规则（如角色归属、金额区间）推到数据库 `WHERE` 与索引层执行 | 兼顾性能与安全，既减少无效行传输又防止内存膨胀 |
+| `L30` | Drizzle ORM | Drizzle ORM (SQL-First) | 以原生 SQL 为核心、用 TypeScript 代码声明表结构且零 Rust 查询引擎的轻量级 ORM | 强项是 SQL 透明、极轻包体积与复杂查询表达力；应按团队与业务场景与 Prisma 务实互补 |
+| `L30` | 部分索引 | Partial Index (`WHERE ...`) | PostgreSQL 仅针对满足特定 `WHERE` 条件的一小部分热点数据建立的索引，体积更小、写放大更低且可消除范围+排序下的 `Sort` | 只有在查询语句的 `WHERE` 条件包含部分索引的谓词子集时，优化器才会选用它 |
