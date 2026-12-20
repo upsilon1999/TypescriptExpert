@@ -45,6 +45,19 @@ model OrderItem {
   @@map("order_items")
 }
 
+model InventoryItem {
+  id             String   @id @default(cuid())
+  sku            String   @unique
+  name           String
+  availableStock Int      @map("available_stock")
+  reservedStock  Int      @default(0) @map("reserved_stock")
+  version        Int      @default(1)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("inventory_items")
+}
+
 model ApprovalLog {
   id        String      @id @default(cuid())
   orderId   String      @map("order_id")

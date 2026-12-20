@@ -384,3 +384,13 @@
 | `L27` | 自定义参数装饰器 | `createParamDecorator` | 将从 HTTP 请求上下文中提取已认证操作人（`@CurrentActor()`）等公共逻辑封装为强类型 Controller 参数装饰器 | 申请人 ID 必须从服务端 `@CurrentActor()` 获取，绝不可信任客户端在请求体中自填 `requesterId` |
 | `L27` | 审计日志与只增不改 | Audit Log / `Append-Only` | 面向合规与事后追责的业务操作证据账本，记录 Who/When/RequestId/Resource/Outcome/Before-After 快照，且只增不删改 | 审计仓储接口应刻意省略 `update`/`delete` 方法，写盘前必须对 `password`/`token`/`secret` 等敏感键脱敏 |
 | `L27` | 审计哈希链 | Audit Hash Chain / `prevHash` / `entryHash` | 将上一条审计记录的 `prevHash` 与本条全部内容拼接计算 SHA-256 摘要，使历史记录首尾相扣、一改即断 | 验真时必须同时校验 `prevHash` 衔接与本条内容重算摘要，生产环境还应叠加数据库只读权限与 WORM 归档 |
+
+| `L28` | 数据库事务与 ACID | Database Transaction / `ACID` | 把多条数据库操作打包成“要么全成功、要么全回滚”的原子单元，提供原子性、一致性、隔离性、持久性四大保障 | 事务默认只保证原子性而不自动给普通查询加排他锁，防超卖必须叠加乐观锁、悲观锁或原子条件更新 |
+| `L28` | 交互式事务 | Interactive Transaction / `prisma.$transaction` | Prisma 允许在异步回调中通过专属 `tx` 客户端混合执行查询、判断与多表写入的事务模式，抛错即自动全量回滚 | 事务回调内及其调用的子方法必须全程透传并使用 `tx`，严禁混用外部 `this.prisma` 导致局部未回滚 |
+| `L28` | 隔离级别与多版本并发控制 | Isolation Level / `MVCC` / `READ COMMITTED` / `REPEATABLE READ` / `SERIALIZABLE` | 控制并发事务互相可见程度的档位（PG 默认 `READ COMMITTED`）；`MVCC`（Multi-Version Concurrency Control，多版本并发控制）通过保留数据行旧版本快照，让读写彼此不阻塞 | 财务对账等需多次查询口径一致的场景应显式提升为 `REPEATABLE READ`，避免默认档位下的不可重复读 |
+| `L28` | 脏读、不可重复读与幻读 | Dirty Read / Non-Repeatable Read / Phantom Read | 并发事务下三类经典读异常：读到未提交草稿（脏读）、同事务两次读同一行值变了（不可重复读）、同条件两次查行数变了（幻读） | PostgreSQL 底层 MVCC 绝不会出现脏读，但在默认 `READ COMMITTED` 下仍会出现不可重复读与幻读 |
+| `L28` | 竞态条件、TOCTOU 与丢失更新 | Race Condition / `TOCTOU` (Time-Of-Check to Time-Of-Use) / Lost Update | 多个并发请求在“检查时刻（Check）到使用时刻（Use）”的时间差（`TOCTOU`）内交错执行，导致后提交的写入盲目覆盖先提交修改（丢失更新），引发库存超卖或余额蒸发 | 单线程 Node.js 只要在“查”与“改”之间出现 `await` 异步 I/O 就会产生 TOCTOU 竞态窗口，绝不能靠单线程心智省略锁 |
+| `L28` | 乐观锁、比较并交换与活锁 | Optimistic Locking / `CAS` / `version` / Livelock | 读时不加锁，更新时校验 `WHERE version = expectedVersion` 并递增，影响行数为 0 则冲突；高冲突下各方不断重试却都推进不了称为**活锁（Livelock）** | 适合读多写少、低冲突场景（如订单审批）；热点高冲突场景容易引发大量重试甚至活锁，必须设重试上限或改用悲观锁/原子条件更新，且切勿漏判 `count === 0` |
+| `L28` | 悲观锁与行级排他锁 | Pessimistic Locking / `SELECT ... FOR UPDATE` | 事务读取目标行时立即加上排他锁，强制其他并发事务排队等待提交后再读，适合热点高冲突扣库存 | 必须在数据库事务内执行并尽量缩短持锁时间，单行简单数值扣减也可优先采用原子条件 `UPDATE ... WHERE stock >= qty` |
+| `L28` | 死锁与加锁排序 | Deadlock / Lock Ordering | 事务 A 锁住行 1 等行 2、事务 B 锁住行 2 等行 1 导致的永久互相卡死 | 批量锁定多行（如多 SKU 下单）前必须先去重并按主键/SKU 字典序统一排序加锁，从根源消除环路等待 |
+| `L28` | 长事务与连接池耗尽 | Long-Running Transaction / Connection Pool Exhaustion | 在数据库事务内夹带外部 HTTP 请求、发邮件或耗时计算导致事务久不提交，持续霸占行锁与连接池拖垮服务 | 事务内只放纯数据库读写，外部通知与异步任务一律移到事务提交成功之后执行（或交由消息队列异步处理） |

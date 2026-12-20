@@ -19,7 +19,12 @@ import {
   OrderIdParamSchema,
 } from "./orders.schemas.js";
 import { OrdersService } from "./orders.service.js";
-import type { CreateOrderInput, OrderDecisionInput, OrderEntity } from "./orders.types.js";
+import type {
+  CreateOrderInput,
+  InventoryItemEntity,
+  OrderDecisionInput,
+  OrderEntity,
+} from "./orders.types.js";
 
 @Controller("api/orders")
 @RequirePermissions("order:read")
@@ -29,6 +34,12 @@ export class OrdersController {
   @Get()
   listOrders(@CurrentActor() actor: AuthActor): { readonly items: readonly OrderEntity[] } {
     return { items: this.ordersService.listOrders(actor) };
+  }
+
+  // 注意：静态路由 inventory 必须声明在动态路由 :id 之前，避免被 :id 参数吞掉
+  @Get("inventory")
+  listInventory(): { readonly items: readonly InventoryItemEntity[] } {
+    return { items: this.ordersService.listInventory() };
   }
 
   @Get(":id")
@@ -43,35 +54,35 @@ export class OrdersController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @RequirePermissions("order:create")
-  createOrder(
+  async createOrder(
     @CurrentActor() actor: AuthActor,
     @Body(new ZodValidationPipe(CreateOrderSchema)) dto: CreateOrderInput,
     @Req() request: FastifyLikeRequest,
-  ): OrderEntity {
+  ): Promise<OrderEntity> {
     return this.ordersService.createOrder(actor, dto, getRequestId(request));
   }
 
   @Post(":id/approve")
   @HttpCode(HttpStatus.OK)
   @RequirePermissions("order:approve")
-  approveOrder(
+  async approveOrder(
     @CurrentActor() actor: AuthActor,
     @Param("id", new ZodValidationPipe(OrderIdParamSchema)) id: string,
     @Body(new ZodValidationPipe(OrderDecisionSchema)) dto: OrderDecisionInput,
     @Req() request: FastifyLikeRequest,
-  ): OrderEntity {
+  ): Promise<OrderEntity> {
     return this.ordersService.approveOrder(actor, id, dto, getRequestId(request));
   }
 
   @Post(":id/reject")
   @HttpCode(HttpStatus.OK)
   @RequirePermissions("order:reject")
-  rejectOrder(
+  async rejectOrder(
     @CurrentActor() actor: AuthActor,
     @Param("id", new ZodValidationPipe(OrderIdParamSchema)) id: string,
     @Body(new ZodValidationPipe(OrderDecisionSchema)) dto: OrderDecisionInput,
     @Req() request: FastifyLikeRequest,
-  ): OrderEntity {
+  ): Promise<OrderEntity> {
     return this.ordersService.rejectOrder(actor, id, dto, getRequestId(request));
   }
 }
