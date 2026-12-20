@@ -374,3 +374,13 @@
 | `L26` | 全局切面提供者令牌 | `APP_FILTER` / `APP_INTERCEPTOR` / `APP_PIPE` / `APP_GUARD` | NestJS 内置在 `@nestjs/core` 中的全局切面注册令牌，将全局过滤器或拦截器纳入 DI 容器统一管理 | 优先在 `CommonModule` 用 Token 注册而非 `main.ts` 的 `app.useGlobal*()`，确保支持 DI 注入且集成测试环境 100% 生效 |
 | `L26` | 请求追踪编号 | Request ID / `x-request-id` | 分配给每次 HTTP 请求的唯一追踪标识，贯通请求头、响应头与服务端日志，便于线上秒级定位故障请求 | 复用客户端传入的 `x-request-id` 前必须做白名单正则与长度清洗（如 `/^[a-zA-Z0-9._-]{1,64}$/`），防止 CRLF 日志注入 |
 | `L26` | 批量赋值漏洞 | Mass Assignment | 攻击者在请求体中偷塞未授权字段（如 `status: "APPROVED"` 或 `role: "admin"`），服务端未过滤直接落库导致的越权漏洞 | 在 Zod DTO Schema 末尾显式加上 `.strict()` 或仅解构白名单字段，第一时间以 `400` 拒绝契约外的多余字段 |
+
+| `L27` | 基于角色的访问控制 | `RBAC` (Role-Based Access Control) | 通过“用户 → 角色 → 权限码”三层解耦管理功能权限的模型，业务接口只认权限码而不硬编码角色名 | 严禁在几十个 Controller 里散落 `if (role === "ADMIN")`，应集中维护角色-权限矩阵表 |
+| `L27` | 基于属性的访问控制 | `ABAC` (Attribute-Based Access Control) | 综合主体属性（操作人、角色）与资源属性（订单金额、申请人、状态）动态裁决是否放行的细粒度授权模型 | 与 RBAC 互补：Guard 用 RBAC 做入口粗粒度拦截，Service 配合纯函数策略引擎做实体级 ABAC 决策 |
+| `L27` | 默认拒绝原则 | Deny-by-Default / Fail-Closed | 安全门禁默认拒绝一切未明确标注 `@Public()` 或 `@RequirePermissions()` 的请求，宁可因漏配报错也不放行泄密 | 严禁在 `PermissionsGuard` 中写出 `if (!required) return true;`，否则漏贴装饰器的敏感接口会直接裸奔 |
+| `L27` | 最小权限原则 | Principle of Least Privilege (`PoLP`) | 每个角色仅授予完成本职工作所需的最小权限集合，避免权限过度膨胀 | 即使是 `ADMIN` 审计员也不应默认拥有代人下单或绕过业务审批流的权限 |
+| `L27` | 职责分离 | Separation of Duties (`SoD`) | 企业内控基本红线：高风险流程的关键职责必须由不同人分担（如订单提交人与审批人不能是同一人） | 单靠 RBAC 无法阻止“经理自审”，必须在 ABAC 策略中强制校验 `actor.id !== order.requesterId` |
+| `L27` | 元数据反射器 | `SetMetadata` / `Reflector` / `getAllAndOverride` | NestJS 用 `SetMetadata` 给类或方法贴自定义标签、在 Guard 中用 `Reflector` 按优先级读取标签的机制 | `getAllAndOverride` 数组必须把 `context.getHandler()` 排在 `context.getClass()` 之前；在 `tsx`/`Vitest` 下务必显式 `@Inject(Reflector)` |
+| `L27` | 自定义参数装饰器 | `createParamDecorator` | 将从 HTTP 请求上下文中提取已认证操作人（`@CurrentActor()`）等公共逻辑封装为强类型 Controller 参数装饰器 | 申请人 ID 必须从服务端 `@CurrentActor()` 获取，绝不可信任客户端在请求体中自填 `requesterId` |
+| `L27` | 审计日志与只增不改 | Audit Log / `Append-Only` | 面向合规与事后追责的业务操作证据账本，记录 Who/When/RequestId/Resource/Outcome/Before-After 快照，且只增不删改 | 审计仓储接口应刻意省略 `update`/`delete` 方法，写盘前必须对 `password`/`token`/`secret` 等敏感键脱敏 |
+| `L27` | 审计哈希链 | Audit Hash Chain / `prevHash` / `entryHash` | 将上一条审计记录的 `prevHash` 与本条全部内容拼接计算 SHA-256 摘要，使历史记录首尾相扣、一改即断 | 验真时必须同时校验 `prevHash` 衔接与本条内容重算摘要，生产环境还应叠加数据库只读权限与 WORM 归档 |

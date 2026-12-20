@@ -1,0 +1,11 @@
+{
+  "name": "@ts-expert/demo-l27-d02-abac-policy-and-audit-hash-chain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "tsx src/index.ts",
+    "test": "vitest run"
+  }
+}

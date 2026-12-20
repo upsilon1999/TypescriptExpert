@@ -57,3 +57,31 @@ model ApprovalLog {
   @@index([orderId, createdAt])
   @@map("approval_logs")
 }
+
+enum AuditOutcome {
+  SUCCESS
+  DENIED
+}
+
+model AuditLog {
+  id           String       @id @default(cuid())
+  seq          Int          @unique @default(autoincrement())
+  requestId    String       @map("request_id")
+  actorId      String       @map("actor_id")
+  actorRole    String       @map("actor_role")
+  action       String
+  resourceType String       @map("resource_type")
+  resourceId   String       @map("resource_id")
+  outcome      AuditOutcome
+  reason       String?
+  beforeJson   Json?        @map("before_json")
+  afterJson    Json?        @map("after_json")
+  prevHash     String       @map("prev_hash")
+  entryHash    String       @map("entry_hash")
+  createdAt    DateTime     @default(now()) @map("created_at")
+
+  @@index([resourceType, resourceId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([requestId])
+  @@map("audit_logs")
+}

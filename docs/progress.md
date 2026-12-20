@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `26 / 42` 课已通过评审（`61.9%`） |
-| **实战项目进度** | `3 / 6` 个项目已验收（`P1`/`P2`/`P3` 均已正式 `ACCEPTED`；`P4` 已落地 NestJS 11 + Fastify 骨架、Zod Fail-Fast、全局 `x-request-id` 追踪、响应信封拦截器、`ZodValidationPipe` 与 RFC 7807 统一异常过滤） |
-| **当前所处阶段** | `Phase 4 - 中大型企业级后端架构实战——NestJS 深度`（`L26` 已通过，`P4` 持续推进） |
+| **总体课程进度** | `27 / 42` 课已通过评审（`64.3%`） |
+| **实战项目进度** | `3 / 6` 个项目已验收（`P1`/`P2`/`P3` 均已正式 `ACCEPTED`；`P4` 已落地 NestJS 11 + Fastify 骨架、Zod Fail-Fast、全局 `x-request-id` 追踪、响应信封拦截器、`ZodValidationPipe`、RFC 7807 统一异常过滤、双 `APP_GUARD` RBAC 默认拒绝、纯函数 ABAC 策略引擎与不可篡改 SHA-256 哈希链审计日志） |
+| **当前所处阶段** | `Phase 4 - 中大型企业级后端架构实战——NestJS 深度`（`L27` 已通过，`P4` 持续推进） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **Phase 4 `L27`（Step 1：深度分析 — 企业级权限模型 RBAC/ABAC 与全链路审计日志，并在 P4 中落地自定义 `@RequirePermissions()` 装饰器、`Reflector` 权限守卫与不可篡改业务操作审计日志）** |
-| **上次会话交接摘要** | 完成 `L26` 三步走全流程与 `P4` 请求全管道落地（独立子 Agent 两轮对抗评审：R1 `REJECTED` 84/100，触发 `B3`/`B8`，`R1-01`~`R1-05` → 逐条整改 → R2 `PASSED` 94/100，视角 A 47/50、视角 B 47/50，0 Blocker，全部单项 `>= 9`），产出 2 个独立 Demo（`L26-D01` 真实 NestJS+Fastify 5 大切面洋葱顺序与 Guard 403/Pipe 400 短路可视化实验室含 3 条单测、`L26-D02` 通用 `ZodValidationPipe` `.strict()` 防 Mass Assignment 与 RFC 7807 `ProblemDetailsFilter` 500 脱敏实验室含 3 条单测，共 4 组实测 Break-It Lab）、升级 `projects/p4-order-workflow-backend`（新增 `src/common/request-id.ts`、`RequestIdMiddleware`、`ZodValidationPipe`、`ResponseEnvelopeInterceptor`、`ProblemDetailsFilter`、`CommonModule` 基于 `APP_INTERCEPTOR`/`APP_FILTER` DI 全局注册，新增 `orders.schemas.ts` 单一真相源与 `GET /api/orders/:id`，升级 `AppModule` 全局 `*path` 中间件与 `app.module.test.ts` 2 套共 9 条测试全绿），并在 `docs/glossary.md` 追加 9 组新术语至累计 353 项。 |
+| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **Phase 4 `L28`（Step 1：深度分析 — 数据一致性与高并发核心：数据库事务、隔离级别与防超卖锁机制，并在 P4 中落地 Prisma 交互式事务、乐观锁/悲观锁与高并发下单扣库存/审批回滚强一致逻辑）** |
+| **上次会话交接摘要** | 完成 `L27` 三步走全流程与 `P4` 企业级 RBAC/ABAC 与不可篡改审计日志落地（独立子 Agent 两轮对抗评审：R1 `REJECTED` 82/100，触发 `B8`，`R1-01`~`R1-06` → 逐条整改 → R2 `PASSED` 94/100，视角 A 48/50、视角 B 46/50，0 Blocker，全部单项 `>= 8`），产出 2 个独立 Demo（`L27-D01` 真实 NestJS+Fastify `SetMetadata`/`Reflector.getAllAndOverride`/双 `APP_GUARD`/Deny-by-Default 实验含 3 条单测、`L27-D02` 纯 TS ABAC 禁止自审与金额分层 + `Append-Only` SHA-256 哈希链防篡改验真实验含 3 条单测，共 4 组实测 Break-It Lab）、升级 `projects/p4-order-workflow-backend`（`prisma/schema.prisma` 新增带 `seq` 自增序号的 `AuditLog` 模型、`src/auth/` 实现 `@Public()`/`@RequirePermissions()`/`@CurrentActor()` 与双全局 `APP_GUARD`、`src/audit/` 实现无 `update`/`delete` 的递归脱敏与深冻结 SHA-256 哈希链审计服务及 `GET /api/audit-logs`、`src/orders/order-policy.ts` 纯函数 ABAC 策略引擎实现 BOLA 404 隔离/SoD 禁止自审/经理 `<= 1_000_000` 分与财务 `> 1_000_000` 分分层审批、`CreateOrderSchema` 移除可伪造 `requesterId`、`app.module.test.ts` + `rbac-audit.test.ts` 3 套共 13 条测试全绿），并在 `docs/glossary.md` 追加 9 组新术语至累计 362 项。 |
 
 ---
 
@@ -27,7 +27,7 @@
 | **P1** | `projects/p1-cli-expense-tracker` | Phase 1 (L05–L11) | `ACCEPTED` | `L11` | **已正式结项验收**：完整落地严格领域类型、不可变纯函数、可辨识联合命令分发、泛型集合、深层只读报表、Zod + 原子 JSON 持久化、零依赖 CLI 交互入口与 5 套共 29 条 Vitest 自动化单元测试 |
 | **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `ACCEPTED` | `L18` | **已正式结项验收**：完整落地 Vite 6 + React 19 + TS 5.8 严格模式 + Tailwind CSS v4 `@theme` 设计令牌 + React Router v7 嵌套路由与 `React.lazy` 代码分割 + TanStack Query v5 缓存与乐观回滚 + React Hook Form + Zod 表单与环境变量启动校验 + 无障碍交互式 SVG 数据图表 + 13 套共 64 条 Vitest / Testing Library 自动化测试与 Rollup `manualChunks` 4 分包生产构建全绿 |
 | **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `ACCEPTED` | `L24` | **已正式结项验收**：完整落地 Fastify 5 分层 + Prisma 6/PG 16 五表建模 + Zod 双边界校验 + RFC 7807 + Base64URL 游标分页 + `scrypt`/HS256/原子 Refresh 轮换与 BOLA 归属隔离 + Zod 单一真相源 OpenAPI 3.1 (`/docs/json`) 与 Swagger UI (`/docs`) + 10 套共 34 条离线自动化测试与 2 套可选真实 PostgreSQL 集成测试全绿 |
-| **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `IN_PROGRESS` | `L26` | 已完成 NestJS 11 + `FastifyAdapter` + Prisma 6 骨架、Zod Fail-Fast 配置、`@Global() PrismaModule`、`ORDER_REPOSITORY` Symbol Token 注入式 `OrdersModule`、`HealthModule`，以及全局 `RequestIdMiddleware`、`ResponseEnvelopeInterceptor`、`ZodValidationPipe`、`ProblemDetailsFilter`（`APP_INTERCEPTOR`/`APP_FILTER` DI 注册）与 2 套共 9 条 Vitest 集成测试全绿 |
+| **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `IN_PROGRESS` | `L27` | 已完成 NestJS 11 + `FastifyAdapter` + Prisma 6 骨架（含 `AuditLog`）、Zod Fail-Fast 配置、`@Global() PrismaModule`、全局请求管道（`RequestIdMiddleware`/`ResponseEnvelopeInterceptor`/`ZodValidationPipe`/`ProblemDetailsFilter`）、双 `APP_GUARD`（`AuthActorGuard`→`PermissionsGuard` 默认拒绝）、`@Public()`/`@RequirePermissions()`/`@CurrentActor()`、纯函数 ABAC 策略引擎（BOLA/SoD/金额分层）、不可篡改递归脱敏+深冻结 SHA-256 哈希链审计模块与 3 套共 13 条 Vitest 测试全绿 |
 | **P5** | `projects/p5-teamflow-saas` | Phase 5 (L32–L37) | `NOT_STARTED` | — | — |
 | **P6** | `projects/p6-ai-spec-ops-platform` | Phase 6 (L38–L42) | `NOT_STARTED` | — | — |
 
@@ -65,7 +65,7 @@
 | Phase 3 | `L24` | OpenAPI 契约文档与后端集成测试闭环（P3 验收） | ✅ | ✅ | ✅ | `94/100 (R2)` | `PASSED` |
 | Phase 4 | `L25` | 为什么中大型团队选择 NestJS？控制反转（IoC）与依赖注入（DI）本质 | ✅ | ✅ | ✅ | `94/100 (R2)` | `PASSED` |
 | Phase 4 | `L26` | NestJS 请求全管道：Middleware、Guard、Interceptor、Pipe 与 Filter | ✅ | ✅ | ✅ | `94/100 (R2)` | `PASSED` |
-| Phase 4 | `L27` | 企业级权限模型（RBAC/ABAC）与全链路审计日志 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 4 | `L27` | 企业级权限模型（RBAC/ABAC）与全链路审计日志 | ✅ | ✅ | ✅ | `94/100 (R2)` | `PASSED` |
 | Phase 4 | `L28` | 数据一致性与高并发核心：数据库事务、隔离级别与防超卖锁机制 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 4 | `L29` | 性能加速与异步解耦：Redis 缓存策略与 BullMQ 任务队列 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 4 | `L30` | 数据库进阶：原生 SQL 执行计划、索引设计原则与 Prisma vs Drizzle 深度对比 | ⬜ | ⬜ | ⬜ | — | `TODO` |
@@ -87,6 +87,8 @@
 ## 4. 会话交接日志（Session Handoff Log）
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
+
+- **Session 27（`L27` 交付 · `P4` 企业级 RBAC/ABAC 鉴权与不可篡改审计日志落地）**：完成 `L27` 三件套（`lessons/phase-04-enterprise-nestjs/L27-rbac-abac-and-audit-logging/`）、2 个独立 Demo（`L27-D01` 真实 NestJS+Fastify `SetMetadata`/`Reflector.getAllAndOverride`/双 `APP_GUARD`/Deny-by-Default 实验含 3 条单测、`L27-D02` 纯 TS ABAC 禁止自审与金额分层 + `Append-Only` SHA-256 哈希链防篡改验真实验含 3 条单测，共 4 组实测 Break-It Lab）、升级 `projects/p4-order-workflow-backend`（`prisma/schema.prisma` 新增带 `seq` 自增序号的 `AuditLog` 模型并过 `db:validate`，新增 `src/auth/` 实现 `@Public()`/`@RequirePermissions()`/`@CurrentActor()` 与按序注册的 `AuthActorGuard`→`PermissionsGuard` 默认拒绝守卫，新增 `src/audit/` 实现无 `update`/`delete` 的递归脱敏与深冻结 SHA-256 哈希链审计服务及 `GET /api/audit-logs`，新增 `src/orders/order-policy.ts` 纯函数 ABAC 策略引擎落地员工 BOLA 404 隔离/SoD 禁止自审/经理 `<= 1_000_000` 分与财务 `> 1_000_000` 分分层审批/409 状态冲突拦截，`CreateOrderSchema` 移除客户端可伪造的 `requesterId` 并升级 `OrdersController`/`OrdersService`/`HealthController`/`CommonModule`/`AppModule`，新增 `rbac-audit.test.ts` 与升级 `app.module.test.ts` 3 套共 13 条测试全绿），并在 `docs/glossary.md` 追加 9 组新术语至累计 362 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 82/100，触发 `B8` → 逐条整改 `R1-01`~`R1-06` → R2 `PASSED` 94/100），全仓 `verify:all` 全绿。下次新会话直接启动 **`L28`**（数据一致性与高并发核心：数据库事务、隔离级别与防超卖锁机制，在 P4 中落地 Prisma 交互式事务与乐观锁/悲观锁防超卖）。
 
 - **Session 26（`L26` 交付 · `P4` 请求全管道与 RFC 7807 异常过滤落地）**：完成 `L26` 三件套（`lessons/phase-04-enterprise-nestjs/L26-nestjs-request-lifecycle-pipeline/`）、2 个独立 Demo（`L26-D01` 真实 NestJS+Fastify 5 大切面洋葱顺序与 Guard 403/Pipe 400 短路可视化实验室含 3 条单测、`L26-D02` 通用 `ZodValidationPipe` `.strict()` 防 Mass Assignment 与 RFC 7807 `ProblemDetailsFilter` 500 脱敏实验室含 3 条单测，共 4 组实测 Break-It Lab）、升级 `projects/p4-order-workflow-backend`（新增 `src/common/request-id.ts` 白名单清洗、`RequestIdMiddleware` 兼容原生 `IncomingMessage`/`ServerResponse`、`ZodValidationPipe`、`ResponseEnvelopeInterceptor`、`ProblemDetailsFilter`、`CommonModule` 基于 `APP_INTERCEPTOR`/`APP_FILTER` DI 全局注册，新增 `orders.schemas.ts` 单一真相源与 `GET /api/orders/:id`，升级 `AppModule` 全局 `*path` 路由中间件与 `app.module.test.ts` 2 套共 9 条集成测试全绿），并在 `docs/glossary.md` 追加 9 组新术语至累计 353 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 84/100，触发 `B3`/`B8` → 逐条整改 `R1-01`~`R1-05` → R2 `PASSED` 94/100），全仓 `verify:all` 全绿。下次新会话直接启动 **`L27`**（企业级权限模型 RBAC/ABAC 与全链路审计日志，在 P4 中落地自定义 `@RequirePermissions()` 装饰器、`Reflector` 权限守卫与不可篡改审计日志）。
 

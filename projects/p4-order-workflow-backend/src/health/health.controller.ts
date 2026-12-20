@@ -1,4 +1,5 @@
 import { Controller, Get, Inject } from "@nestjs/common";
+import { Public } from "../auth/auth.decorators.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 
 export interface HealthResponse {
@@ -13,6 +14,7 @@ export class HealthController {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   @Get()
+  @Public()
   getHealth(): HealthResponse {
     return {
       status: "ok",
