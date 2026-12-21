@@ -441,3 +441,13 @@
 | `L32` | 包导出映射 | `package.json` `exports` | Node.js 与 TypeScript 官方白名单字段，精确规定外部包只能从哪些入口路径导入，屏蔽内部私密文件 | 配合 `NodeNext` 模块解析可彻底杜绝外部绕过受控入口乱引深层实现文件 |
 | `L32` | 内部即时包 | Internal Just-in-Time Package | Monorepo 内专供同仓消费、将 `exports` 直接指向 `./src/index.ts` 而免去每次改动手工编译 `dist/` 的共享包模式 | 适合私有工作区内的 `shared-contracts`，配合 `tsc --noEmit`、`Vitest`、`tsx` 实现改契约即秒级全端联动 |
 | `L32` | 架构边界门禁 | Architecture Boundary Guard | 通过脚本或静态规则在本地与 CI 自动扫描 `package.json` 与 `import`，拦截跨包翻墙、反向依赖、循环依赖与环境污染的确定性护栏 | 与项目级 `AGENTS.md` 搭配构成 Stage 3 企业实战期的双保险，防止人类或 AI 破坏 Monorepo 拓扑 |
+
+| `L33` | 轻量 DDD | Lightweight DDD | 务实取舍的领域驱动设计分层法：将核心业务规则与状态抽离成零框架、零 I/O 的纯领域层，而不盲目引入重量级事件溯源或 CQRS 仪式 | 适合中大型 TypeScript 全栈团队，能让最核心的业务规则在毫秒级离线单测中验证 |
+| `L33` | 贫血模型 | Anemic Domain Model | 只有数据属性、不包含任何业务校验与状态保护逻辑的“裸数据壳子” | 极易导致校验与状态变更散落在 Service 的数百行嵌套 `if-else` 中并产生非法字段组合 |
+| `L33` | 充血领域模型 | Rich Domain Model | 将私有状态数据与受控业务行为（业务动词）打包在一起，拒绝外部直接涂改属性的对象模型 | 注意区分真封装与假封装：给 `private` 字段配裸 `setStatus()` 依然属于贫血模型 |
+| `L33` | 领域实体 | Domain Entity | 拥有唯一身份标识（如工单 `id`）、跨越生命周期持续演变状态，并亲自守护业务铁律的核心领域对象 | 变更完毕后通过 `toDto()` 导出只读快照供接口层传输，避免外部反过来污染实体状态 |
+| `L33` | 值对象 | Value Object | 没有独立 ID、只关心内部值是否相等且创建后不可变的小型校验封装（如 `BlockedReason`） | 用私有构造 + 静态工厂把裸 `string`/`number` 的合法性固化到类型系统中 |
+| `L33` | 领域不变量 | Domain Invariant | 在领域实体生命周期的任意时刻都必须恒成立的业务底线（如“状态为 `blocked` 时 `blockedReason` 必非空”） | 实体方法必须遵循“先完成全部校验、再原子修改字段”，防止抛错留下半成品脏状态 |
+| `L33` | 有限状态机 | Finite State Machine (FSM) | 用有限个明确状态、触发动作和合法有向边精确描述对象全生命周期的数学模型 | 配合终态零出边（如 `archived: {}`）可彻底杜绝非法状态跳转与已归档数据复活 |
+| `L33` | 转移表与守卫条件 | Transition Table & Guard Condition | 用声明式查找表集中登记“当前状态 × 动作 → 下一状态”，再用守卫条件补充额外参数级前置校验的状态机写法 | TypeScript 外层 `Record<Status, ...>` 强制编译期穷尽覆盖，同一张表还能派生前端合法操作按钮 |
+| `L33` | 领域事件 | Domain Event | 领域实体完成一次合法状态流转后记录的不可变“过去式业务事实”（如 `TaskTransitioned`） | 由应用层统一拉取并派发给审计、通知或 SSE 推送，保持领域实体零 I/O 纯洁性 |

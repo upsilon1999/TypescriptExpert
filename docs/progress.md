@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `32 / 42` 课已通过评审（`76.2%`） |
-| **实战项目进度** | `4 / 6` 个项目已验收，`P5` 已初始化推进中（`P1`/`P2`/`P3`/`P4` 均已正式 `ACCEPTED`；`P5` 已落地 pnpm Monorepo 三包骨架 `shared-contracts`/`apps/api`/`apps/web`、`workspace:*` 实时联调、项目级 `AGENTS.md` 与 `check-boundaries.mjs` 自动化拓扑门禁，3 套共 10 条单元测试全绿） |
-| **当前所处阶段** | `Phase 5 - 中大型复杂业务全栈架构与 Monorepo 工程化`（`L32` 已通过 & `P5` 已初始化） |
+| **总体课程进度** | `33 / 42` 课已通过评审（`78.6%`） |
+| **实战项目进度** | `4 / 6` 个项目已验收，`P5` 持续演进中（`P1`/`P2`/`P3`/`P4` 均已正式 `ACCEPTED`；`P5` 已落地 pnpm Monorepo 三包骨架、共享 6 态表驱动 FSM 转移表、`TaskEntity` 充血领域实体 + `BlockedReason` 值对象 + 领域事件与前端零 `if-else` 派生操作按钮，4 套共 15 条单元测试全绿） |
+| **当前所处阶段** | `Phase 5 - 中大型复杂业务全栈架构与 Monorepo 工程化`（`L33` 已通过） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L33`（Step 1：深度分析 — 复杂业务建模：轻量 DDD 分层、领域实体与有限状态机 FSM，在 `projects/p5-teamflow-saas` 中落地强类型表驱动研发工单状态机）** |
-| **上次会话交接摘要** | 完成 `L32` 三步走全流程，正式开启 **Phase 5** 并初始化 **`projects/p5-teamflow-saas`**（独立子 Agent 两轮对抗评审：R1 `REJECTED` 83/100，触发 `B4`/`B8`，`R1-01`~`R1-05` → 逐条整改 → R2 `PASSED` 95/100，视角 A 47/50、视角 B 48/50，0 Blocker，全部单项 `>= 9`），产出 2 个零外部服务依赖独立 Demo（`L32-D01` 前后端手抄契约漂移运行期 `TypeError` vs 共用 Zod Schema + `z.infer` 编译期 0.5 秒联动实验室含 3 条单测，`L32-D02` 117 行零依赖 Kahn 拓扑排序环检测 + 层级反向/幽灵依赖拦截门禁实验室含 3 条单测，实测全部 Break-It Lab）、正式初始化 `projects/p5-teamflow-saas`（含根包 `@ts-expert/p5-teamflow-saas`、项目级 `AGENTS.md`、`README.md`、支持注释剥离/静态+副作用+动态导入/`builtinModules` 与 `package.json` 违禁声明校验的 `scripts/check-boundaries.mjs`、`packages/shared-contracts` `@ts-expert/p5-shared-contracts` 内部即时包含工单 6 态契约与 RFC 7807 错误码 4 条单测、`apps/api` `@ts-expert/p5-api` 消费 `workspace:*` 契约服务骨架 3 条单测、`apps/web` `@ts-expert/p5-web` 消费 `workspace:*` 穷尽中文标签表与视图模型骨架 3 条单测），并在 `docs/glossary.md` 追加 8 组新术语至累计 414 项。 |
+| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L34`（Step 1：深度分析 — 多租户 SaaS 架构与数据隔离：从零防止“跨公司串数据”事故，在 `projects/p5-teamflow-saas` 中落地多工作区上下文 `AsyncLocalStorage` 与租户级强制数据隔离）** |
+| **上次会话交接摘要** | 完成 `L33` 三步走全流程（独立子 Agent 两轮对抗评审：R1 `REJECTED` 90/100，触发 `B8` 行号偏移与代码片段截断，`R1-01`~`R1-05` → 全部整改含 `getAllowedTaskActions` 零断言重构 → R2 `PASSED` 97/100，视角 A 48/50、视角 B 49/50，0 Blocker，全部单项 `>= 9`），产出 2 个零外部依赖独立 Demo（`L33-D01` 116 行贫血模型脏状态 vs 充血实体与 `NonEmptyReason` 值对象不变量实验室含 3 条单测，`L33-D02` 101 行强类型表驱动 6 态 FSM 实验室含 3 条单测，实测全部 Break-It Lab）、升级 `projects/p5-teamflow-saas`（`shared-contracts` 新增 `ILLEGAL_TASK_TRANSITION`/`DOMAIN_INVARIANT_VIOLATION`、`TaskActionSchema`、`TransitionTaskInputSchema`、零断言 `TASK_TRANSITION_TABLE`/`getAllowedTaskActions`/`resolveNextTaskStatus` 与 `TaskDtoSchema` 不变量字段；`apps/api` 新增 `src/domain/task-domain-error.ts`、`task-entity.ts` 充血实体 + `BlockedReason` + `TaskTransitionedEvent` 与 3 套领域单测，重构 `TaskCatalogService` 为应用服务统一映射 `404`/`409`/`422`；`apps/web` 补全错误横幅与穷尽 `TASK_ACTION_LABELS` 并从共享转移表自动派生卡片操作按钮；4 套共 15 条单测全绿），并在 `docs/glossary.md` 追加 9 组新术语至累计 423 项。 |
 
 ---
 
@@ -28,7 +28,7 @@
 | **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `ACCEPTED` | `L18` | **已正式结项验收**：完整落地 Vite 6 + React 19 + TS 5.8 严格模式 + Tailwind CSS v4 `@theme` 设计令牌 + React Router v7 嵌套路由与 `React.lazy` 代码分割 + TanStack Query v5 缓存与乐观回滚 + React Hook Form + Zod 表单与环境变量启动校验 + 无障碍交互式 SVG 数据图表 + 13 套共 64 条 Vitest / Testing Library 自动化测试与 Rollup `manualChunks` 4 分包生产构建全绿 |
 | **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `ACCEPTED` | `L24` | **已正式结项验收**：完整落地 Fastify 5 分层 + Prisma 6/PG 16 五表建模 + Zod 双边界校验 + RFC 7807 + Base64URL 游标分页 + `scrypt`/HS256/原子 Refresh 轮换与 BOLA 归属隔离 + Zod 单一真相源 OpenAPI 3.1 (`/docs/json`) 与 Swagger UI (`/docs`) + 10 套共 34 条离线自动化测试与 2 套可选真实 PostgreSQL 集成测试全绿 |
 | **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `ACCEPTED` | `L31` | **已正式结项验收**：完整落地 NestJS 11 + `FastifyAdapter` + Prisma 6 + Pino 9 企业级后端（含 Zod Fail-Fast、`ObservabilityModule` `AsyncLocalStorage` `traceId` 透传与 33 条敏感脱敏路径、双 `APP_GUARD` RBAC/ABAC、不可篡改 SHA-256 哈希链审计、防超卖悲观行锁/乐观锁 CAS 事务、Cache-Aside 缓存与延迟超时/退避/DLQ 队列、4 条降序复合索引与参数化原生 SQL 键集分页、`/health/live` 与 `/health/ready` 双探针与优雅停机排空，7 套共 32 条 Vitest 单元与端到端架构验收测试全绿） |
-| **P5** | `projects/p5-teamflow-saas` | Phase 5 (L32–L37) | `IN_PROGRESS` | `L32` | 已完成 pnpm Monorepo 初始化：`packages/shared-contracts`（工单 6 态 Zod 契约 + RFC 7807 错误码 + 显式 `exports`）、`apps/api` 与 `apps/web`（`workspace:*` 联动）、项目级 `AGENTS.md` 与 `scripts/check-boundaries.mjs` 自动化边界门禁，3 套共 10 条单测全绿 |
+| **P5** | `projects/p5-teamflow-saas` | Phase 5 (L32–L37) | `IN_PROGRESS` | `L33` | 已完成 pnpm Monorepo 三包骨架与边界门禁、`packages/shared-contracts` 共享 6 态表驱动 FSM 转移表与错误码、`apps/api` 充血领域实体 `TaskEntity` + 值对象 `BlockedReason` + 领域事件 + 轻量 DDD 应用服务，以及 `apps/web` 零 `if-else` 自动派生操作按钮视图模型，4 套共 15 条单测全绿 |
 | **P6** | `projects/p6-ai-spec-ops-platform` | Phase 6 (L38–L42) | `NOT_STARTED` | — | — |
 
 ---
@@ -71,7 +71,7 @@
 | Phase 4 | `L30` | 数据库进阶：原生 SQL 执行计划、索引设计原则与 Prisma vs Drizzle 深度对比 | ✅ | ✅ | ✅ | `95/100 (R2)` | `PASSED` |
 | Phase 4 | `L31` | 企业级可观测基础：Pino 结构化日志、健康探针与后端架构验收（P4 验收） | ✅ | ✅ | ✅ | `96/100 (R2)` | `PASSED` |
 | Phase 5 | `L32` | pnpm Monorepo 工程化：多包拆分、依赖拓扑与共享契约包 | ✅ | ✅ | ✅ | `95/100 (R2)` | `PASSED` |
-| Phase 5 | `L33` | 复杂业务建模：轻量 DDD 分层、领域实体与有限状态机（FSM） | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 5 | `L33` | 复杂业务建模：轻量 DDD 分层、领域实体与有限状态机（FSM） | ✅ | ✅ | ✅ | `97/100 (R2)` | `PASSED` |
 | Phase 5 | `L34` | 多租户 SaaS 架构与数据隔离：从零防止“跨公司串数据”事故 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 5 | `L35` | 全链路类型安全与 API 契约演进：OpenAPI SDK 生成与版本兼容 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 5 | `L36` | 并发冲突、幂等性设计与实时协同（SSE） | ⬜ | ⬜ | ⬜ | — | `TODO` |
@@ -87,6 +87,8 @@
 ## 4. 会话交接日志（Session Handoff Log）
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
+
+- **Session 33（`L33` 交付 · `P5` 轻量 DDD 充血领域实体与 6 态表驱动 FSM 落地）**：完成 `L33` 三件套（`lessons/phase-05-fullstack-monorepo/L33-lightweight-ddd-and-fsm/`）、2 个零外部依赖独立 Demo（`L33-D01` 116 行贫血模型脏状态 vs 充血领域实体与 `NonEmptyReason` 值对象实验室含 3 条单测，`L33-D02` 101 行强类型表驱动 6 态 FSM 实验室含 3 条单测，实测全部 Break-It Lab）、升级 `projects/p5-teamflow-saas`（`packages/shared-contracts` 新增 `ILLEGAL_TASK_TRANSITION`/`DOMAIN_INVARIANT_VIOLATION`、`TaskActionSchema`、`TransitionTaskInputSchema`、零断言 `TASK_TRANSITION_TABLE`/`getAllowedTaskActions`/`resolveNextTaskStatus` 与 `TaskDtoSchema` 不变量字段；`apps/api` 新增 `src/domain/task-domain-error.ts`、`task-entity.ts` 充血实体 + `BlockedReason` 值对象 + `TaskTransitionedEvent` 领域事件与 3 套领域单测，重构 `TaskCatalogService` 为应用服务统一映射 `404`/`409`/`422` RFC 7807 错误；`apps/web` 补全错误横幅与穷尽 `TASK_ACTION_LABELS` 并从共享转移表自动派生卡片操作按钮；4 套共 15 条单测全绿），并在 `docs/glossary.md` 追加 9 组新术语至累计 423 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 90/100，触发 `B8` → 整改全部 `R1-01`~`R1-05` → R2 `PASSED` 97/100），全仓 `verify:all` 全绿。下次新会话直接启动 **`L34`**（多租户 SaaS 架构与数据隔离：从零防止“跨公司串数据”事故，在 `P5` 中落地 `AsyncLocalStorage` 租户上下文与工作区级强制数据隔离）。
 
 - **Session 32（`L32` 交付 · Phase 5 与 `P5` 正式启航）**：完成 `L32` 三件套（`lessons/phase-05-fullstack-monorepo/L32-pnpm-monorepo-and-shared-contracts/`）、2 个零外部服务依赖独立 Demo（`L32-D01` 前后端手抄契约漂移运行期 `TypeError` vs 共用 Zod Schema + `z.infer` 编译期 0.5 秒联动实验室含 3 条单测，`L32-D02` 117 行零依赖 Kahn 拓扑排序环检测 + 层级反向/幽灵依赖拦截实验室含 3 条单测，实测全部 Break-It Lab）、正式初始化 `projects/p5-teamflow-saas`（含根包 `@ts-expert/p5-teamflow-saas`、项目级 `AGENTS.md`、`README.md`、自动化架构边界门禁 `scripts/check-boundaries.mjs`、`packages/shared-contracts` `@ts-expert/p5-shared-contracts` 内部即时包含工单 6 态契约与 RFC 7807 错误码 4 条单测、`apps/api` `@ts-expert/p5-api` `TaskCatalogService` 3 条单测、`apps/web` `@ts-expert/p5-web` 穷尽文案表与视图模型 3 条单测），并在 `docs/glossary.md` 追加 8 组新术语至累计 414 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 83/100，触发 `B4`/`B8` → 逐条整改 `R1-01`~`R1-05` → R2 `PASSED` 95/100），全仓 `verify:all` 全绿。下次新会话直接启动 **`L33`**（复杂业务建模：轻量 DDD 分层、领域实体与有限状态机 FSM，在 `P5` 中落地研发工单 6 态表驱动有限状态机与领域实体）。
 

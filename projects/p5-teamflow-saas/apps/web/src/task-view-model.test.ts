@@ -3,7 +3,7 @@ import { TEAMFLOW_ERROR_CODES, type ProblemDetails, type TaskDto } from "@ts-exp
 import { formatProblemBanner, toTaskCardViewModel } from "./task-view-model.js";
 
 describe("@ts-expert/p5-web task-view-model", () => {
-  it("应将共享 TaskDto 准确映射为前端卡片视图模型", () => {
+  it("应将共享 TaskDto 准确映射为前端卡片视图模型并自动派生合法操作按钮", () => {
     const dto: TaskDto = {
       id: "TF-0001",
       workspaceSlug: "acme-eng",
@@ -11,8 +11,11 @@ describe("@ts-expert/p5-web task-view-model", () => {
       status: "in_review",
       priority: "urgent",
       assigneeName: "lin-wei",
+      blockedReason: null,
+      completedAt: null,
       version: 2,
       createdAt: "2026-12-20T12:00:00.000Z",
+      updatedAt: "2026-12-20T12:30:00.000Z",
     };
 
     expect(toTaskCardViewModel(dto)).toEqual({
@@ -22,36 +25,49 @@ describe("@ts-expert/p5-web task-view-model", () => {
       priorityLabel: "紧急",
       assigneeDisplay: "@lin-wei",
       versionTag: "v2",
+      blockedNotice: null,
+      availableActions: [
+        { action: "REQUEST_CHANGES", label: "打回修改" },
+        { action: "BLOCK", label: "标记阻塞" },
+        { action: "COMPLETE", label: "确认完成" },
+      ],
     });
   });
 
-  it("应根据共享错误码输出前端友好提示文案", () => {
-    const problem: ProblemDetails = {
-      type: "https://teamflow.example.com/errors/conflict",
-      title: "版本冲突",
+  it("应根据共享错误码（含状态机非法流转与不变量违例）输出前端友好提示文案", () => {
+    const conflictProblem: ProblemDetails = {
+      type: "https://teamflow.example.com/errors/illegal-transition",
+      title: "非法工单状态流转",
       status: 409,
-      detail: "expected version 2, got 3",
-      code: TEAMFLOW_ERROR_CODES.VERSION_CONFLICT,
+      detail: "todo 不允许直接 COMPLETE",
+      code: TEAMFLOW_ERROR_CODES.ILLEGAL_TASK_TRANSITION,
     };
 
-    expect(formatProblemBanner(problem)).toContain("已被同事更新");
-    expect(formatProblemBanner(problem)).toContain(TEAMFLOW_ERROR_CODES.VERSION_CONFLICT);
+    expect(formatProblemBanner(conflictProblem)).toContain("不允许执行此操作");
+    expect(formatProblemBanner(conflictProblem)).toContain(TEAMFLOW_ERROR_CODES.ILLEGAL_TASK_TRANSITION);
   });
 
-  it("所有共享状态与优先级都应有非空中文映射", () => {
-    const dto: TaskDto = {
+  it("阻塞态应展示阻塞原因横幅，归档终态应自动派生空操作按钮列表", () => {
+    const blockedDto: TaskDto = {
       id: "TF-0002",
       workspaceSlug: "acme-eng",
       title: "检查阻塞态展示",
       status: "blocked",
       priority: "low",
       assigneeName: "chen-yu",
-      version: 1,
+      blockedReason: "等待网关放行",
+      completedAt: null,
+      version: 3,
       createdAt: "2026-12-20T12:10:00.000Z",
+      updatedAt: "2026-12-20T12:20:00.000Z",
     };
 
-    const vm = toTaskCardViewModel(dto);
-    expect(vm.statusLabel).toBe("已阻塞");
-    expect(vm.priorityLabel).toBe("低优先级");
+    const blockedVm = toTaskCardViewModel(blockedDto);
+    expect(blockedVm.statusLabel).toBe("已阻塞");
+    expect(blockedVm.blockedNotice).toBe("阻塞原因：等待网关放行");
+    expect(blockedVm.availableActions.map((item) => item.action)).toEqual(["UNBLOCK", "ARCHIVE"]);
+
+    const archivedVm = toTaskCardViewModel({ ...blockedDto, status: "archived", blockedReason: null });
+    expect(archivedVm.availableActions).toEqual([]);
   });
 });

@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   CreateTaskInputSchema,
+  getAllowedTaskActions,
   ProblemDetailsSchema,
+  resolveNextTaskStatus,
+  TASK_TRANSITION_TABLE,
   TaskDtoSchema,
+  TaskStatusSchema,
   TEAMFLOW_ERROR_CODES,
+  TransitionTaskInputSchema,
 } from "./index.js";
 
 describe("@ts-expert/p5-shared-contracts", () => {
@@ -38,19 +43,22 @@ describe("@ts-expert/p5-shared-contracts", () => {
       status: "unknown_status",
       priority: "medium",
       assigneeName: "lin-wei",
+      blockedReason: null,
+      completedAt: null,
       version: 1,
       createdAt: "not-a-date",
+      updatedAt: "not-a-date",
     });
     expect(result.success).toBe(false);
   });
 
   it("ProblemDetailsSchema 应校验统一错误码与 4xx/5xx 状态码范围", () => {
     const valid = ProblemDetailsSchema.safeParse({
-      type: "https://teamflow.example.com/errors/validation",
-      title: "请求参数校验失败",
-      status: 400,
-      detail: "title 长度不能少于 2 个字符",
-      code: TEAMFLOW_ERROR_CODES.VALIDATION_FAILED,
+      type: "https://teamflow.example.com/errors/transition",
+      title: "非法状态流转",
+      status: 409,
+      detail: "todo 不允许直接 COMPLETE",
+      code: TEAMFLOW_ERROR_CODES.ILLEGAL_TASK_TRANSITION,
     });
     expect(valid.success).toBe(true);
 
@@ -62,5 +70,14 @@ describe("@ts-expert/p5-shared-contracts", () => {
       code: TEAMFLOW_ERROR_CODES.VALIDATION_FAILED,
     });
     expect(invalidStatus.success).toBe(false);
+  });
+
+  it("TASK_TRANSITION_TABLE 应穷尽覆盖 6 个状态并锁定 archived 终态", () => {
+    expect(Object.keys(TASK_TRANSITION_TABLE).sort()).toEqual([...TaskStatusSchema.options].sort());
+    expect(resolveNextTaskStatus("todo", "START_WORK")).toBe("in_progress");
+    expect(resolveNextTaskStatus("todo", "COMPLETE")).toBeUndefined();
+    expect(getAllowedTaskActions("in_review")).toEqual(["REQUEST_CHANGES", "BLOCK", "COMPLETE"]);
+    expect(getAllowedTaskActions("archived")).toEqual([]);
+    expect(TransitionTaskInputSchema.safeParse({ action: "BLOCK", reason: "等待评审" }).success).toBe(true);
   });
 });

@@ -19,6 +19,8 @@ describe("@ts-expert/p5-api TaskCatalogService", () => {
     if (res.ok) {
       expect(res.data.id).toBe("TF-0001");
       expect(res.data.status).toBe("todo");
+      expect(res.data.blockedReason).toBeNull();
+      expect(res.data.completedAt).toBeNull();
       expect(res.data.version).toBe(1);
     }
     expect(service.listTasksByWorkspace("acme-eng")).toHaveLength(1);
@@ -65,5 +67,55 @@ describe("@ts-expert/p5-api TaskCatalogService", () => {
 
     expect(service.listTasksByWorkspace("team-alpha").map((t) => t.title)).toEqual(["Alpha 专属任务"]);
     expect(service.listTasksByWorkspace("team-beta").map((t) => t.title)).toEqual(["Beta 专属任务"]);
+  });
+
+  it("应通过应用服务驱动领域实体流转并将 404/409/422 错误统一转为 ProblemDetails", () => {
+    const service = new TaskCatalogService();
+    const created = service.createTask(
+      {
+        workspaceSlug: "acme-eng",
+        title: "实现工单状态机",
+        priority: "urgent",
+        assigneeName: "lin-wei",
+      },
+      "2026-12-21T08:00:00.000Z",
+    );
+    expect(created.ok).toBe(true);
+
+    // 1) 404 不存在
+    const notFound = service.transitionTask("TF-9999", { action: "START_WORK" });
+    expect(notFound.ok).toBe(false);
+    if (!notFound.ok) {
+      expect(notFound.problem.status).toBe(404);
+      expect(notFound.problem.code).toBe(TEAMFLOW_ERROR_CODES.TASK_NOT_FOUND);
+    }
+
+    // 2) 409 非法跳转（todo 直接 COMPLETE）
+    const illegal = service.transitionTask("TF-0001", { action: "COMPLETE" }, "2026-12-21T08:10:00.000Z");
+    expect(illegal.ok).toBe(false);
+    if (!illegal.ok) {
+      expect(illegal.problem.status).toBe(409);
+      expect(illegal.problem.code).toBe(TEAMFLOW_ERROR_CODES.ILLEGAL_TASK_TRANSITION);
+    }
+
+    // 3) 合法推进到 in_progress 后，422 拦截空白阻塞原因
+    const started = service.transitionTask("TF-0001", { action: "START_WORK" }, "2026-12-21T08:20:00.000Z");
+    expect(started.ok).toBe(true);
+    if (started.ok) {
+      expect(started.data.task.status).toBe("in_progress");
+      expect(started.data.events).toHaveLength(1);
+    }
+
+    const badBlock = service.transitionTask(
+      "TF-0001",
+      { action: "BLOCK", reason: "  " },
+      "2026-12-21T08:30:00.000Z",
+    );
+    expect(badBlock.ok).toBe(false);
+    if (!badBlock.ok) {
+      expect(badBlock.problem.status).toBe(422);
+      expect(badBlock.problem.code).toBe(TEAMFLOW_ERROR_CODES.DOMAIN_INVARIANT_VIOLATION);
+    }
+    expect(service.getTaskById("TF-0001")?.status).toBe("in_progress");
   });
 });
