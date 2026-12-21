@@ -494,3 +494,13 @@
 | `L37` | 缓冲区超扫行数 | Overscan Buffer | 在虚拟列表可视区域上下额外多渲染的少量预备行（如上下各 3 行），用于吸收快速滚动时的渲染延迟 | 有效消除快速拖拽滚动条时的边缘白屏闪烁，同时需对 `[0, totalCount]` 做边界钳制防越界 |
 | `L37` | 渲染性能分析器与火焰图 | React Profiler & Flamegraph | React DevTools 内置的性能采样与可视化工具，用火焰图直观标出哪些组件发生了多余重渲染及其耗时 | 性能优化必须“先量测、再改代码”，严禁盲目到处乱加 `React.memo`/`useMemo` |
 | `L37` | 状态下沉与重渲染隔离 | State Colocation & Re-render Isolation | 将仅被局部 UI 消费的高频状态（如搜索输入框未提交草稿）从顶层下移到最小叶组件 | 往往比套满 `React.memo` 更根治“打一个字引发整张万行列表重渲染”的性能雪崩 |
+
+| `L38` | 自动化测试金字塔 | Test Pyramid | 按“大量毫秒级单元测试为底座、适量集成测试为中层、少量核心主链路 E2E 为塔尖”分层规划测试资产的成本模型 | 常见参考比例约 70% / 20% / 10%，底层保逻辑精度与速度，塔尖守核心全栈闭环 |
+| `L38` | 冰淇淋蛋筒反模式 | Ice-Cream Cone Anti-Pattern | 与测试金字塔相反的倒三角结构：底层单测稀缺，把大量边界规则全塞进慢而脆弱的 E2E 或手工回归里 | 会导致 CI 动辄数十分钟、改一次样式大面积误报，最终迫使团队放弃自动化门禁 |
+| `L38` | 端到端测试 | End-to-End Testing (E2E) | 启动真实浏览器模拟用户完整点击、输入、导航与真实网络请求，从前端到后端全链路验证核心主流程的自动化测试 | 务必同时断言 HTTP 响应状态码与页面 DOM 渲染，并覆盖关键权限越权负向路径 |
+| `L38` | 语义定位器 | Semantic Locator | 按用户与无障碍读屏器可见的角色、标签文本或显式标识（`getByRole` / `getByLabel` / `getByTestId`）查找页面元素 | 严禁依赖 `.btn-blue`、`:nth-child` 或绝对 XPath；同名多元素命中会触发 Strict Mode 保护 |
+| `L38` | 自动等待与可操作性检查 | Auto-Waiting & Actionability Checks | Playwright 在点击或断言前自动轮询确认元素已挂载、可见、位置稳定、未被遮挡且可交互的内置等待机制 | 严禁手写 `waitForTimeout` 赌时序，也严禁滥用 `{ force: true }` 绕过真实遮挡 Bug |
+| `L38` | 浏览器上下文 | `BrowserContext` | 同一个浏览器进程内毫秒级创建的独立“无痕会话容器”，拥有彼此隔离的 Cookie、`localStorage` 与缓存 | 兼顾毫秒级启动速度与用例间 100% 状态隔离，彻底杜绝测试串味 |
+| `L38` | 鉴权状态快照 | `storageState` | 将一次前置登录后的 Cookie 与 `localStorage` 序列化为 JSON 文件，供后续独立测试用例直接注入复用的机制 | 凭证快照文件必须加入 `.gitignore` 防泄露；未登录重定向用例需显式清空 `storageState` |
+| `L38` | 时间旅行追踪 | Playwright Trace & Trace Viewer | 失败重试时自动录制包含逐步骤截图、可交互 DOM 快照、网络包与控制台日志的 `trace.zip` 黑匣子与回放工具 | 生产 CI 推荐配 `trace: "on-first-retry"` 兼顾磁盘占用与排障效率，严禁公开泄露含真密钥的 Trace |
+| `L38` | 页面对象模型 | Page Object Model (POM) | 将同一页面的核心定位器与高频用户操作封装到独立类或模块的测试分层模式 | 避免页面微调时几十个测试用例四处改代码，但切忌过度抽象把断言藏进黑盒 |

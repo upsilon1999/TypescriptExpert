@@ -1,0 +1,20 @@
+{
+  "name": "@ts-expert/p6-ai-spec-ops-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Phase 6 终极实战项目：企业级交付、可观测与 AI Spec 驱动工作台（承接 P5 生产化延伸）",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start:server": "tsx src/server/start.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:list": "playwright test --list"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.1"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@ts-expert/demo-l38-d02-e2e-auth-reuse-and-trace-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "tsx src/index.ts"
+  }
+}

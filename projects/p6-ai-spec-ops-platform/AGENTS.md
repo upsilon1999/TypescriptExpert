@@ -1,0 +1,23 @@
+# AGENTS.md — `P6`（企业级交付、可观测与 AI Spec 驱动工作台）项目级工程宪法
+
+> 本文件约束所有在 `projects/p6-ai-spec-ops-platform` 中协作的人类工程师与 AI Coding Agents。随着 Phase 6（L38–L42）推进持续扩展。
+
+---
+
+## 1. 自动化测试金字塔与 Playwright E2E 红线（L38）
+
+1. **严守测试金字塔分层比例**：
+   - 纯业务规则、状态机流转、权限矩阵与边界解析必须写在毫秒级 Vitest 单元测试中；
+   - API 契约与多租户隔离必须覆盖进程内/本地 HTTP 集成测试；
+   - Playwright E2E 仅覆盖核心高价值主链路（认证、核心工单创建与流转、关键安全越权拦截），严禁演变为缓慢脆弱的“冰淇淋蛋筒反模式”。
+2. **语义定位器优先，禁止脆弱选择器**：
+   - 定位页面元素必须优先使用 `getByRole`、`getByLabel`、`getByPlaceholder`、`getByText` 或显式 `getByTestId`；
+   - **严禁**使用依赖样式类名或 DOM 层级的脆弱选择器（如 `.btn-blue`、`div > div:nth-child(2)`、绝对 XPath `//div[2]/button`）。
+3. **禁止盲目硬等待与绕过可操作性检查**：
+   - **严禁**在 E2E 测试中编写 `page.waitForTimeout(...)` 赌时序；
+   - **严禁**滥用 `{ force: true }` 绕过 Playwright 内置的可见性与遮挡检查；
+   - 必须使用 Web-First 断言（`await expect(locator).toBeVisible()`）与 `page.waitForResponse(...)` 做接口与 DOM 双重断言。
+4. **鉴权复用与凭证安全**：
+   - 常规业务 E2E 用例必须通过 `setup` 项目生成的 `storageState` 复用登录态；
+   - 认证态文件 `.playwright/.auth/*.json` 必须位于 `.gitignore` 中，严禁提交到版本库；
+   - 必须对 AI 生成的 E2E 代码执行 `src/e2e-kit/e2e-audit.ts` 静态门禁扫描，0 条高危反模式方可通过。
