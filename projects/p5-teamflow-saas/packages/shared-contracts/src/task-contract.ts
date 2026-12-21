@@ -48,6 +48,7 @@ export const TransitionTaskInputSchema = z
     action: TaskActionSchema,
     reason: z.string().max(200).optional(),
     actorName: z.string().trim().min(1).max(60).optional(),
+    expectedVersion: z.number().int().min(1).optional(),
   })
   .strict();
 
@@ -125,4 +126,20 @@ export function getAllowedTaskActions(status: TaskStatus): readonly TaskAction[]
 /** O(1) 查表解析下一状态；若非法则返回 undefined */
 export function resolveNextTaskStatus(status: TaskStatus, action: TaskAction): TaskStatus | undefined {
   return TASK_TRANSITION_TABLE[status][action];
+}
+
+/** 将工单版本号编码为标准 HTTP ETag（例如 version=2 -> '"v2"'） */
+export function formatTaskEtag(version: number): string {
+  return `"v${version}"`;
+}
+
+const IF_MATCH_VERSION_RE = /^(?:W\/)?"v([1-9]\d*)"$/;
+
+/** 解析 HTTP If-Match 请求头中的乐观锁版本号（支持强/弱 ETag） */
+export function parseIfMatchVersion(ifMatchHeader: string | undefined): number | undefined {
+  if (ifMatchHeader === undefined) return undefined;
+  const match = IF_MATCH_VERSION_RE.exec(ifMatchHeader.trim());
+  if (match?.[1] === undefined) return undefined;
+  const parsed = Number(match[1]);
+  return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : undefined;
 }

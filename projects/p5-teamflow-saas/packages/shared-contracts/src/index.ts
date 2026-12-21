@@ -18,6 +18,8 @@ export {
   TASK_TRANSITION_TABLE,
   getAllowedTaskActions,
   resolveNextTaskStatus,
+  formatTaskEtag,
+  parseIfMatchVersion,
   type TaskStatus,
   type TaskAction,
   type TaskPriority,
@@ -73,3 +75,14 @@ export {
   formatLocalizedProblem,
   type SupportedLocale,
 } from "./error-i18n.js";
+
+export {
+  TaskRealtimeEventTypeSchema,
+  TaskRealtimeEventSchema,
+  formatSseEventFrame,
+  formatSseHeartbeat,
+  parseSseTaskEvents,
+  type TaskRealtimeEventType,
+  type TaskRealtimeEvent,
+  type ParsedSseTaskEvent,
+} from "./realtime-contract.js";

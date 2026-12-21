@@ -19,6 +19,7 @@ import {
 export interface SdkHttpRequest {
   readonly method: "GET" | "POST";
   readonly path: string;
+  readonly headers?: Readonly<Record<string, string>>;
   readonly body?: unknown;
 }
 
@@ -30,8 +31,19 @@ export interface SdkHttpResponse {
 
 export type SdkTransport = (req: SdkHttpRequest) => Promise<SdkHttpResponse>;
 
+export interface SdkOptionalHeaders {
+  readonly headers?: Readonly<Record<string, string>>;
+}
+
 export type SdkResult<T> =
-  | { readonly ok: true; readonly status: number; readonly data: T; readonly deprecated: boolean }
+  | {
+      readonly ok: true;
+      readonly status: number;
+      readonly data: T;
+      readonly deprecated: boolean;
+      readonly etag?: string;
+      readonly idempotentReplayed: boolean;
+    }
   | {
       readonly ok: false;
       readonly status: number;
@@ -92,12 +104,13 @@ export function createTeamflowApiClient(
       method: M,
       path: P,
       ...args: keyof RequestOptionsOf<OperationOf<P, M>> extends never
-        ? []
-        : [options: RequestOptionsOf<OperationOf<P, M>>]
+        ? [options?: SdkOptionalHeaders]
+        : [options: RequestOptionsOf<OperationOf<P, M>> & SdkOptionalHeaders]
     ): Promise<SdkResult<ResponseOf<OperationOf<P, M>>>> {
       const options = (args[0] ?? {}) as {
         readonly params?: Readonly<Record<string, string>>;
         readonly body?: unknown;
+        readonly headers?: Readonly<Record<string, string>>;
       };
 
       let resolvedPath: string = path;
@@ -110,6 +123,7 @@ export function createTeamflowApiClient(
       const raw = await transport({
         method,
         path: resolvedPath,
+        ...(options.headers !== undefined ? { headers: options.headers } : {}),
         ...(options.body !== undefined ? { body: options.body } : {}),
       });
 
@@ -155,7 +169,16 @@ export function createTeamflowApiClient(
 
       const validatedData = parser.parse(raw.body) as ResponseOf<OperationOf<P, M>>;
       const deprecated = raw.headers?.deprecation === "true";
-      return { ok: true, status: raw.status, data: validatedData, deprecated };
+      const etag = raw.headers?.etag;
+      const idempotentReplayed = raw.headers?.["x-idempotent-replayed"] === "true";
+      return {
+        ok: true,
+        status: raw.status,
+        data: validatedData,
+        deprecated,
+        ...(etag !== undefined ? { etag } : {}),
+        idempotentReplayed,
+      };
     },
   };
 }

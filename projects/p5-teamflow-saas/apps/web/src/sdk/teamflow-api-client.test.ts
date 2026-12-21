@@ -126,4 +126,47 @@ describe("@ts-expert/p5-web TeamflowApiClient (OpenAPI SDK)", () => {
 
     await expect(enClient.request("GET", "/api/v1/health")).rejects.toThrow();
   });
+
+  it("支持透传 Idempotency-Key 与 If-Match 请求头并解析响应 etag 与重放标记", async () => {
+    let capturedHeaders: Readonly<Record<string, string>> | undefined;
+    const client = createTeamflowApiClient(async (req) => {
+      capturedHeaders = req.headers;
+      return {
+        status: 201,
+        headers: {
+          etag: '"v1"',
+          "x-idempotent-replayed": "true",
+        },
+        body: {
+          id: "TF-0001",
+          workspaceSlug: "acme-eng",
+          title: "透传幂等头测试",
+          status: "todo",
+          priority: "medium",
+          assigneeName: "Alice",
+          blockedReason: null,
+          completedAt: null,
+          version: 1,
+          createdAt: "2026-12-21T10:00:00.000Z",
+          updatedAt: "2026-12-21T10:00:00.000Z",
+        },
+      };
+    });
+
+    const res = await client.request("POST", "/api/v1/tasks", {
+      headers: { "Idempotency-Key": "req-abc-123" },
+      body: {
+        workspaceSlug: "acme-eng",
+        title: "透传幂等头测试",
+        priority: "medium",
+        assigneeName: "Alice",
+      },
+    });
+    expect(capturedHeaders).toEqual({ "Idempotency-Key": "req-abc-123" });
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.etag).toBe('"v1"');
+      expect(res.idempotentReplayed).toBe(true);
+    }
+  });
 });

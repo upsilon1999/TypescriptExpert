@@ -7,9 +7,14 @@ import {
   diffOpenApiCompatibility,
   ERROR_I18N_CATALOG,
   formatLocalizedProblem,
+  formatSseEventFrame,
+  formatSseHeartbeat,
+  formatTaskEtag,
   getAllowedTaskActions,
   hasWorkspacePermission,
   InviteMemberInputSchema,
+  parseIfMatchVersion,
+  parseSseTaskEvents,
   ProblemDetailsSchema,
   resolveNextTaskStatus,
   TASK_TRANSITION_TABLE,
@@ -177,5 +182,36 @@ describe("@ts-expert/p5-shared-contracts", () => {
     expect(formatLocalizedProblem({ code: "TEAMFLOW_FUTURE_RATE_LIMIT" }, "zh-CN")).toContain(
       "操作暂时无法完成",
     );
+  });
+
+  it("ETag/If-Match 解析与 SSE 协议帧编解码应保持纯 TS 零 Node 依赖且严格校验", () => {
+    expect(formatTaskEtag(3)).toBe('"v3"');
+    expect(parseIfMatchVersion('"v3"')).toBe(3);
+    expect(parseIfMatchVersion('W/"v12"')).toBe(12);
+    expect(parseIfMatchVersion("invalid")).toBeUndefined();
+
+    const frame = formatSseEventFrame({
+      eventId: "1",
+      eventType: "task.created",
+      workspaceSlug: "acme-eng",
+      task: {
+        id: "TF-0001",
+        workspaceSlug: "acme-eng",
+        title: "SSE 契约校验",
+        status: "todo",
+        priority: "high",
+        assigneeName: "Alice",
+        blockedReason: null,
+        completedAt: null,
+        version: 1,
+        createdAt: "2026-12-21T10:00:00.000Z",
+        updatedAt: "2026-12-21T10:00:00.000Z",
+      },
+      occurredAt: "2026-12-21T10:00:00.000Z",
+    });
+    const parsed = parseSseTaskEvents(`${formatSseHeartbeat()}${frame}`);
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0]?.event).toBe("task.created");
+    expect(parsed[0]?.data.task.id).toBe("TF-0001");
   });
 });

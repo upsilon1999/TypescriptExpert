@@ -21,6 +21,14 @@ export {
   createTeamflowApiClient,
   type SdkHttpRequest,
   type SdkHttpResponse,
+  type SdkOptionalHeaders,
   type SdkResult,
   type SdkTransport,
 } from "./sdk/teamflow-api-client.js";
+export {
+  applyRealtimeTaskEvent,
+  buildConflictResolutionBanner,
+  computeReconnectDelayMs,
+  TaskBoardRealtimeSync,
+  type ConflictResolutionBanner,
+} from "./realtime/task-board-sync.js";

@@ -16,7 +16,7 @@ import type {
 } from "@ts-expert/p5-shared-contracts";
 
 export const GENERATED_OPENAPI_VERSION = "1.1.0" as const;
-export const GENERATED_OPENAPI_FINGERPRINT = "d1e76689ca3aeae5" as const;
+export const GENERATED_OPENAPI_FINGERPRINT = "17e04a0e35300c5a" as const;
 
 export interface TeamflowApiPaths {
   readonly "/api/v1/health": {

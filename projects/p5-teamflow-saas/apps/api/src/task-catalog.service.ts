@@ -14,6 +14,7 @@ import { TaskDomainError } from "./domain/task-domain-error.js";
 import { TaskEntity, type TaskTransitionedEvent } from "./domain/task-entity.js";
 import { requireTenantContext } from "./tenant/tenant-context.js";
 import { TenantScopedTaskRepository } from "./tenant/tenant-scoped-task-repository.js";
+import type { TaskSseBroker } from "./realtime/task-sse-broker.js";
 
 export type ServiceResult<T> =
   | { readonly ok: true; readonly data: T }
@@ -34,6 +35,7 @@ export class TaskCatalogService {
 
   public constructor(
     private readonly repository: TenantScopedTaskRepository = new TenantScopedTaskRepository(),
+    private readonly realtimeBroker?: TaskSseBroker,
   ) {}
 
   public createTask(rawInput: unknown, nowIso = new Date().toISOString()): ServiceResult<TaskDto> {
@@ -87,7 +89,9 @@ export class TaskCatalogService {
     const entity = TaskEntity.create(id, parsed.data, nowIso);
     this.sequence += 1;
     this.repository.save(entity);
-    return { ok: true, data: entity.toDto() };
+    const dto = entity.toDto();
+    this.realtimeBroker?.publish("task.created", dto, nowIso);
+    return { ok: true, data: dto };
   }
 
   public transitionTask(
@@ -142,6 +146,23 @@ export class TaskCatalogService {
       };
     }
 
+    // 乐观锁校验（L36）：若调用方提供了 expectedVersion 且与当前版本不一致，返回 409 防止静默丢失更新
+    if (
+      parsed.data.expectedVersion !== undefined &&
+      entity.version !== parsed.data.expectedVersion
+    ) {
+      return {
+        ok: false,
+        problem: ProblemDetailsSchema.parse({
+          type: "https://teamflow.example.com/errors/version-conflict",
+          title: "工单版本冲突（乐观锁拦截）",
+          status: 409,
+          detail: `期望版本 v${parsed.data.expectedVersion}，但工单 "${taskId}" 当前最新已为 v${entity.version}，请刷新后再试`,
+          code: TEAMFLOW_ERROR_CODES.VERSION_CONFLICT,
+        }),
+      };
+    }
+
     try {
       entity.transition(
         {
@@ -151,11 +172,14 @@ export class TaskCatalogService {
         nowIso,
       );
       this.repository.save(entity);
+      const dto = entity.toDto();
+      const events = entity.pullDomainEvents();
+      this.realtimeBroker?.publish("task.transitioned", dto, nowIso);
       return {
         ok: true,
         data: {
-          task: entity.toDto(),
-          events: entity.pullDomainEvents(),
+          task: dto,
+          events,
         },
       };
     } catch (err) {

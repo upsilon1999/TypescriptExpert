@@ -157,6 +157,8 @@ export function buildTeamflowOpenApiDocument(): OpenApiDocument {
             "201": TASK_OBJECT_SCHEMA,
             "400": PROBLEM_DETAILS_OBJECT_SCHEMA,
             "403": PROBLEM_DETAILS_OBJECT_SCHEMA,
+            "409": PROBLEM_DETAILS_OBJECT_SCHEMA,
+            "422": PROBLEM_DETAILS_OBJECT_SCHEMA,
           },
         },
       },
@@ -183,6 +185,7 @@ export function buildTeamflowOpenApiDocument(): OpenApiDocument {
               },
               reason: { type: "string" },
               actorName: { type: "string" },
+              expectedVersion: { type: "integer" },
             },
           },
           responses: {
@@ -212,6 +215,22 @@ export function buildTeamflowOpenApiDocument(): OpenApiDocument {
                 items: { type: "array" },
               },
             },
+          },
+        },
+      },
+      "/api/v1/events/tasks": {
+        get: {
+          operationId: "streamTaskEvents",
+          summary: "订阅当前工作区工单实时更新（SSE text/event-stream，支持 Last-Event-ID 断线补发）",
+          responses: {
+            "200": {
+              type: "object",
+              required: ["stream"],
+              properties: {
+                stream: { type: "string" },
+              },
+            },
+            "403": PROBLEM_DETAILS_OBJECT_SCHEMA,
           },
         },
       },

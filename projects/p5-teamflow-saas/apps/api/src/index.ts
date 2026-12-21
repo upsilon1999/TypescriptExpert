@@ -33,3 +33,11 @@ export {
   type HttpRouterRequest,
   type HttpRouterResponse,
 } from "./openapi/teamflow-http-router.js";
+export {
+  IdempotencyStore,
+  computePayloadFingerprint,
+  type IdempotencyScope,
+  type CachedIdempotentResponse,
+  type IdempotencyBeginResult,
+} from "./concurrency/idempotency-store.js";
+export { TaskSseBroker } from "./realtime/task-sse-broker.js";

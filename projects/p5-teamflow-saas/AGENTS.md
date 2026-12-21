@@ -35,7 +35,14 @@ apps/api  (@ts-expert/p5-api)  ──┘
 3. **强制向后兼容演进**：在 `/api/v1` 大版本内，严禁一步删除或重命名响应字段、严禁给已有接口新增必填入参；字段更名或废弃必须走 **Expand-Contract** 并存周期，并在弃用响应中输出 `Deprecation` 与 `Sunset` 响应头。
 4. **错误提示多语言与向前兼容**：后端仅返回稳定机器错误码，前端必须通过 `ERROR_I18N_CATALOG` / `formatLocalizedProblem` 映射友好文案，并对未来未知错误码保留安全兜底。
 
-## 5. 提交前强制自动化门禁
+## 5. 并发冲突、幂等性与 SSE 实时协同红线（L36 新增）
+
+1. **关键写接口强制支持 `Idempotency-Key`**：幂等键存储必须绑定 `(workspaceSlug, method, path, key)` 租户作用域、校验请求载荷指纹（同键异参返回 `422`）、拦截在途并发（返回 `409`）并配置有限 TTL（严禁无 TTL 无限增长内存 `Map`）。
+2. **状态变更支持乐观锁防丢失更新**：`POST /api/v1/tasks/{taskId}/transitions` 支持 `If-Match` / 可选 `expectedVersion` 校验，版本过期必须返回 `409 TEAMFLOW_VERSION_CONFLICT` 引导前端刷新重试，严禁静默覆盖。
+3. **SSE 实时推送严守租户隔离与协议规范**：`GET /api/v1/events/tasks` 必须先经成员资格校验并按 `workspaceSlug` 独立分发与补发历史帧；每条事件必须携带递增 `id:` 并以 `\n\n` 结束，支持 `Last-Event-ID` 断线补发与心跳保活，严禁全局广播跨租户泄密。
+4. **前端看板事件合并必须版本幂等**：前端消费 SSE 事件时必须比较 `incoming.version > local.version`，避免乱序或重连重放导致看板状态倒退。
+
+## 6. 提交前强制自动化门禁
 
 每次改动（含 AI 协助生成的代码）必须依次执行并通过：
 
