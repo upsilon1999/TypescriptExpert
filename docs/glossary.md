@@ -484,3 +484,13 @@
 | `L36` | 环形事件缓冲区 | Ring Buffer / Bounded Event Log | 固定容量的最近事件队列（满额淘汰最旧条目），用于在有限内存内支撑断线客户端按 `Last-Event-ID` 补发 | 多租户场景应按 `workspaceSlug` 独立维护缓冲区，生产多实例可升级为 Redis Streams |
 | `L36` | 指数退避重连 | Exponential Backoff Reconnect | 连接断开后将重连等待间隔按 `1s→2s→4s...` 翻倍并封顶（常加随机抖动），防止服务恢复瞬间被重连风暴打垮 | 前端恢复收到正常事件后应把重试计数清零 |
 | `L36` | 长轮询与 WebSocket | Long Polling / WebSocket | 除 SSE 外的两种经典实时通信模式：长轮询靠挂起 HTTP 模拟推送，WebSocket 是独立协议的全双工双向通道 | 单向推流优先 SSE，高频双向低延迟协作（如游戏、实时白板）再选 WebSocket |
+
+| `L37` | 权限路由守卫 | Permission Route Guard | 在进入页面路由前按当前工作区权限矩阵做门禁检查的拦截层，无权访问时显式返回 `403` 提示页而非静默白屏 | 配合路由级代码分割可避免向无权访客下发管理端代码，但永远不能替代后端接口鉴权 |
+| `L37` | 按钮级权限裁剪 | Action-Level Permission Gating | 根据当前角色权限动态隐藏或禁用页面内具体操作按钮（如“归档”“改角色”），减少无效点击与困惑 | 属于前端用户体验优化层；攻击者仍可直接调用接口，后端必须独立执行二次鉴权 |
+| `L37` | 四类状态切分 | Four-Way Frontend State Partitioning | 将前端数据按来源与生命周期清晰拆为服务端状态、URL 状态、全局客户端状态与局部 UI 状态四层治理 | 防止把所有数据揉进单一巨型 Store 导致重渲染雪崩与状态撕裂 |
+| `L37` | URL 筛选真相源 | URL SearchParams as SSOT | 把筛选条件、当前视图等查询态直接保存在浏览器地址栏 `URLSearchParams` 中作为唯一真相源 | 天然支持刷新不丢、链接分享复现与浏览器前进后退；地址栏属不可信输入，解析必须做白名单校验回退 |
+| `L37` | 详情抽屉深链接 | Detail Drawer Deep Linking | 通过 `?taskId=TF-XXXX` 等查询参数驱动侧边详情抽屉的打开与目标定位 | 让团队协作时点开分享链接即可直达同一工单详情，并应对目标不存在返回友好空态 |
+| `L37` | 虚拟列表与窗口化渲染 | Virtual List / Windowing | 面对万级数据时只挂载当前屏幕可视窗口内的少量 DOM 行，配合总高度占位与顶部偏移模拟完整滚动 | 首次挂载与滚动计算复杂度稳定在 $O(1)$，务必保持 `offsetTopPx + visibleCount * itemHeight + paddingBottomPx === totalHeightPx` 守恒 |
+| `L37` | 缓冲区超扫行数 | Overscan Buffer | 在虚拟列表可视区域上下额外多渲染的少量预备行（如上下各 3 行），用于吸收快速滚动时的渲染延迟 | 有效消除快速拖拽滚动条时的边缘白屏闪烁，同时需对 `[0, totalCount]` 做边界钳制防越界 |
+| `L37` | 渲染性能分析器与火焰图 | React Profiler & Flamegraph | React DevTools 内置的性能采样与可视化工具，用火焰图直观标出哪些组件发生了多余重渲染及其耗时 | 性能优化必须“先量测、再改代码”，严禁盲目到处乱加 `React.memo`/`useMemo` |
+| `L37` | 状态下沉与重渲染隔离 | State Colocation & Re-render Isolation | 将仅被局部 UI 消费的高频状态（如搜索输入框未提交草稿）从顶层下移到最小叶组件 | 往往比套满 `React.memo` 更根治“打一个字引发整张万行列表重渲染”的性能雪崩 |

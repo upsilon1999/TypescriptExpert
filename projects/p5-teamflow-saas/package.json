@@ -7,7 +7,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "check:boundaries": "node scripts/check-boundaries.mjs",
-    "test": "node scripts/check-boundaries.mjs",
-    "verify:p5": "node scripts/check-boundaries.mjs && pnpm --filter @ts-expert/p5-shared-contracts --filter @ts-expert/p5-api --filter @ts-expert/p5-web run typecheck && pnpm --filter @ts-expert/p5-shared-contracts --filter @ts-expert/p5-api --filter @ts-expert/p5-web run test"
+    "test": "node scripts/check-boundaries.mjs && vitest run",
+    "verify:p5": "node scripts/check-boundaries.mjs && pnpm --filter @ts-expert/p5-shared-contracts --filter @ts-expert/p5-api --filter @ts-expert/p5-web run typecheck && pnpm --filter @ts-expert/p5-shared-contracts --filter @ts-expert/p5-api --filter @ts-expert/p5-web run test && pnpm --filter @ts-expert/p5-teamflow-saas run typecheck && vitest run"
   }
 }
