@@ -26,3 +26,25 @@ export {
   type TaskDto,
   type HealthSummary,
 } from "./task-contract.js";
+
+export {
+  WorkspaceRoleSchema,
+  WorkspacePermissionSchema,
+  WorkspaceSummarySchema,
+  WorkspaceMemberSchema,
+  WorkspaceInviteStatusSchema,
+  WorkspaceInviteSchema,
+  InviteMemberInputSchema,
+  UpdateMemberRoleInputSchema,
+  WORKSPACE_ROLE_PERMISSIONS,
+  hasWorkspacePermission,
+  canRoleExecuteTaskAction,
+  type WorkspaceRole,
+  type WorkspacePermission,
+  type WorkspaceSummary,
+  type WorkspaceMember,
+  type WorkspaceInviteStatus,
+  type WorkspaceInvite,
+  type InviteMemberInput,
+  type UpdateMemberRoleInput,
+} from "./workspace-contract.js";

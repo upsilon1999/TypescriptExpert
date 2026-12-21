@@ -451,3 +451,14 @@
 | `L33` | 有限状态机 | Finite State Machine (FSM) | 用有限个明确状态、触发动作和合法有向边精确描述对象全生命周期的数学模型 | 配合终态零出边（如 `archived: {}`）可彻底杜绝非法状态跳转与已归档数据复活 |
 | `L33` | 转移表与守卫条件 | Transition Table & Guard Condition | 用声明式查找表集中登记“当前状态 × 动作 → 下一状态”，再用守卫条件补充额外参数级前置校验的状态机写法 | TypeScript 外层 `Record<Status, ...>` 强制编译期穷尽覆盖，同一张表还能派生前端合法操作按钮 |
 | `L33` | 领域事件 | Domain Event | 领域实体完成一次合法状态流转后记录的不可变“过去式业务事实”（如 `TaskTransitioned`） | 由应用层统一拉取并派发给审计、通知或 SSE 推送，保持领域实体零 I/O 纯洁性 |
+
+| `L34` | 多租户架构 | Multi-Tenancy Architecture | 一套运行中的软件同时服务多家互相独立的企业客户（租户），在共享基础设施的同时确保各家数据逻辑或物理严格隔离 | 共享资源绝不意味着共享数据，架构设计必须假设“人类总会忘写一次 `where.tenantId`” |
+| `L34` | 租户与业务工作区 | Tenant / SaaS Workspace | SaaS 系统中代表一家企业或独立协作团队的最高数据隔离边界（如 `acme-eng`、`beta-labs`） | 注意区分 `L01`/`L32` 的 pnpm 代码工作区与业务领域的 SaaS 工作区 |
+| `L34` | 独立库 / 独立 Schema / 共享表模型 | Silo / Bridge / Pool Isolation Models | 多租户数据库的三种经典隔离形态：每户独享库、每户独享 Schema、或所有公司共享表靠 `tenantId` 列区隔 | 绝大多数 B2B SaaS 默认从共享表（Pool）起步，配合强制拦截器与 RLS 控制成本与安全 |
+| `L34` | 跨租户数据泄露 | Cross-Tenant Data Leakage | A 公司用户在未获授权的情况下读取、修改或删除 B 公司数据的 SaaS 最高等级 P0 安全事故 | 只要接口只校验了登录 JWT 却未绑定租户归属，改一个 URL 中的 ID 就能触发泄密 |
+| `L34` | 租户上下文 | Tenant Context | 单次请求经服务端认证并校验成员资格后，绑定在 `AsyncLocalStorage` 中的“操作人 + 工作区 + 租户角色”可信快照 | 严禁存进模块全局变量（并发 `await` 必串公司），缺失上下文时必须 Fail-Closed 立即抛错 |
+| `L34` | 隐蔽式 404 隔离 | Stealth 404 / Existence Hiding | 面对跨租户或不存在的资源 ID 请求时统一返回 `404 Not Found`，拒绝透露目标 ID 是否存在于其他公司 | 区别于成员资格被拒或角色权限不足（应明确返回 `403`），专门用于阻断按 ID 枚举探测 |
+| `L34` | Prisma 客户端扩展 | Prisma Client Extension (`$extends`) | Prisma 官方提供的类型安全查询拦截机制，可在所有查询执行前统一自动注入 `tenantId` 或阻断不安全操作 | 必须在拦截器中禁用裸 `findUnique`（改用 `findFirst` 或复合唯一键），防止绕过非唯一租户列 |
+| `L34` | 行级安全策略 | Row-Level Security (`RLS`) | PostgreSQL 原生内置的表行级过滤安全规则，按事务会话变量自动隔离不同租户的可见数据行 | 务必同时开启 `ENABLE` 与 `FORCE ROW LEVEL SECURITY`，并在事务中用 `SET LOCAL` 防连接池串味 |
+| `L34` | 纵深防御 | Defense in Depth | 将认证鉴权、成员资格核验、应用层强制租户拦截与数据库 RLS 层层叠加，确保单一防线失手仍有下一层兜底 | 切忌因为有了数据库 RLS 就放松应用层校验，也切忌只靠应用层而放弃数据库兜底 |
+| `L34` | 租户内成员资格与角色 | Workspace Membership & Tenant-Scoped RBAC | 用户与工作区呈多对多关系，权限严格绑定在 `(userId, workspaceSlug)` 上，切换工作区即刻切换角色权限 | 必须守护“每个工作区至少保留 1 位 `owner`”不变量，防止出现无人可管理的孤儿租户 |

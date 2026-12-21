@@ -21,18 +21,19 @@ apps/api  (@ts-expert/p5-api)  ──┘
 2. **严格类型与零随意 `any`**：所有子包必须继承根 `tsconfig.base.json`，严禁使用 `: any`、`as any` 或 `@ts-ignore`。
 3. **契约单一真相源（SSOT）**：所有前后端共享的 DTO、枚举、错误码必须定义在 `@ts-expert/p5-shared-contracts` 中，前端与后端禁止私自手抄重复接口类型。
 
-## 3. 提交前强制自动化门禁
+## 3. 多租户数据隔离与 AI Code Review 安全红线（L34 新增）
+
+1. **严禁信任客户端 `workspaceSlug`/`tenantId`**：所有业务写操作必须核对客户端入参与 `AsyncLocalStorage` 可信租户上下文一致，严禁直接按请求体里的工作区标识入库或查库。
+2. **严禁使用模块全局变量保存当前租户**：必须通过 `runWithTenantContext()` + `requireTenantContext()`（Fail-Closed）透传租户上下文；跨异步队列/进程边界必须显式传递租户标识并在消费者入口重新 `runWithTenantContext()`。
+3. **严禁裸 `findUnique` 绕过租户过滤**：所有多租户模型读写必须经过 `TenantScopedTaskRepository` 或 Prisma Client Extension（`$extends`）强制注入 `workspaceSlug`，并对跨租户资源读取统一返回隐蔽式 `404`。
+4. **租户内角色变更不变量**：工作区至少必须保留 1 位 `owner`，严禁跳过最后一位 `owner` 保护或省略 `WorkspaceMembership` 归属校验。
+
+## 4. 提交前强制自动化门禁
 
 每次改动（含 AI 协助生成的代码）必须依次执行并通过：
 
 ```powershell
-pnpm --filter @ts-expert/p5-teamflow-saas run check:boundaries
-pnpm --filter @ts-expert/p5-shared-contracts run typecheck
-pnpm --filter @ts-expert/p5-shared-contracts run test
-pnpm --filter @ts-expert/p5-api run typecheck
-pnpm --filter @ts-expert/p5-api run test
-pnpm --filter @ts-expert/p5-web run typecheck
-pnpm --filter @ts-expert/p5-web run test
+pnpm --filter @ts-expert/p5-teamflow-saas run verify:p5
 ```
 
 > **AI 红灯禁令**：严禁为凑通过而放宽 `scripts/check-boundaries.mjs` 规则、删除测试断言或关闭严格 TS 选项。

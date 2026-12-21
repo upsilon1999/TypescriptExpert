@@ -1,5 +1,7 @@
 import {
+  canRoleExecuteTaskAction,
   CreateTaskInputSchema,
+  hasWorkspacePermission,
   HealthSummarySchema,
   ProblemDetailsSchema,
   TEAMFLOW_ERROR_CODES,
@@ -10,6 +12,8 @@ import {
 } from "@ts-expert/p5-shared-contracts";
 import { TaskDomainError } from "./domain/task-domain-error.js";
 import { TaskEntity, type TaskTransitionedEvent } from "./domain/task-entity.js";
+import { requireTenantContext } from "./tenant/tenant-context.js";
+import { TenantScopedTaskRepository } from "./tenant/tenant-scoped-task-repository.js";
 
 export type ServiceResult<T> =
   | { readonly ok: true; readonly data: T }
@@ -22,14 +26,32 @@ export interface TransitionTaskOutcome {
 
 /**
  * TeamFlow 后端轻量 DDD 应用服务（Application Service）：
- * - 负责入参契约校验、编排仓储中的 TaskEntity 充血实体、以及将领域错误翻译为 RFC 7807 ProblemDetails
- * - 绝不在 Service 里堆砌状态流转 if-else（状态规则全部内聚在 TaskEntity 与共享转移表中）
+ * - L33：编排充血领域实体 TaskEntity 与共享 6 态 FSM，将领域错误映射为 RFC 7807 ProblemDetails
+ * - L34：全面接入 AsyncLocalStorage 租户上下文 + TenantScopedTaskRepository 强制数据隔离 + 租户内 RBAC
  */
 export class TaskCatalogService {
-  private readonly tasks = new Map<string, TaskEntity>();
   private sequence = 1;
 
+  public constructor(
+    private readonly repository: TenantScopedTaskRepository = new TenantScopedTaskRepository(),
+  ) {}
+
   public createTask(rawInput: unknown, nowIso = new Date().toISOString()): ServiceResult<TaskDto> {
+    const tenant = requireTenantContext("TaskCatalogService.createTask");
+
+    if (!hasWorkspacePermission(tenant.role, "task:create")) {
+      return {
+        ok: false,
+        problem: ProblemDetailsSchema.parse({
+          type: "https://teamflow.example.com/errors/insufficient-role",
+          title: "当前工作区角色无权创建工单",
+          status: 403,
+          detail: `角色 "${tenant.role}" 缺少 "task:create" 权限`,
+          code: TEAMFLOW_ERROR_CODES.INSUFFICIENT_WORKSPACE_ROLE,
+        }),
+      };
+    }
+
     const parsed = CreateTaskInputSchema.safeParse(rawInput);
     if (!parsed.success) {
       const detail = parsed.error.issues
@@ -47,10 +69,24 @@ export class TaskCatalogService {
       };
     }
 
+    // 安全红线：严禁信任客户端 Body 传入的 workspaceSlug，必须与可信上下文完全一致
+    if (parsed.data.workspaceSlug !== tenant.workspaceSlug) {
+      return {
+        ok: false,
+        problem: ProblemDetailsSchema.parse({
+          type: "https://teamflow.example.com/errors/workspace-access-denied",
+          title: "拒绝跨工作区写入",
+          status: 403,
+          detail: `当前会话属于工作区 "${tenant.workspaceSlug}"，禁止向 "${parsed.data.workspaceSlug}" 写入工单`,
+          code: TEAMFLOW_ERROR_CODES.WORKSPACE_ACCESS_DENIED,
+        }),
+      };
+    }
+
     const id = `TF-${String(this.sequence).padStart(4, "0")}`;
     const entity = TaskEntity.create(id, parsed.data, nowIso);
     this.sequence += 1;
-    this.tasks.set(id, entity);
+    this.repository.save(entity);
     return { ok: true, data: entity.toDto() };
   }
 
@@ -59,6 +95,8 @@ export class TaskCatalogService {
     rawInput: unknown,
     nowIso = new Date().toISOString(),
   ): ServiceResult<TransitionTaskOutcome> {
+    const tenant = requireTenantContext("TaskCatalogService.transitionTask");
+
     const parsed = TransitionTaskInputSchema.safeParse(rawInput);
     if (!parsed.success) {
       const detail = parsed.error.issues
@@ -76,7 +114,21 @@ export class TaskCatalogService {
       };
     }
 
-    const entity = this.tasks.get(taskId);
+    if (!canRoleExecuteTaskAction(tenant.role, parsed.data.action)) {
+      return {
+        ok: false,
+        problem: ProblemDetailsSchema.parse({
+          type: "https://teamflow.example.com/errors/insufficient-role",
+          title: "当前工作区角色无权执行该状态动作",
+          status: 403,
+          detail: `角色 "${tenant.role}" 无权执行工单动作 "${parsed.data.action}"`,
+          code: TEAMFLOW_ERROR_CODES.INSUFFICIENT_WORKSPACE_ROLE,
+        }),
+      };
+    }
+
+    // 隐蔽式 404 隔离：仓储自动按当前上下文过滤，跨租户工单与不存在工单均返回 undefined
+    const entity = this.repository.findById(taskId);
     if (entity === undefined) {
       return {
         ok: false,
@@ -91,7 +143,14 @@ export class TaskCatalogService {
     }
 
     try {
-      entity.transition(parsed.data, nowIso);
+      entity.transition(
+        {
+          ...parsed.data,
+          actorName: parsed.data.actorName ?? tenant.displayName,
+        },
+        nowIso,
+      );
+      this.repository.save(entity);
       return {
         ok: true,
         data: {
@@ -120,13 +179,11 @@ export class TaskCatalogService {
   }
 
   public getTaskById(taskId: string): TaskDto | undefined {
-    return this.tasks.get(taskId)?.toDto();
+    return this.repository.findById(taskId)?.toDto();
   }
 
-  public listTasksByWorkspace(workspaceSlug: string): readonly TaskDto[] {
-    return [...this.tasks.values()]
-      .filter((entity) => entity.workspaceSlug === workspaceSlug)
-      .map((entity) => entity.toDto());
+  public listCurrentWorkspaceTasks(): readonly TaskDto[] {
+    return this.repository.listAll().map((entity) => entity.toDto());
   }
 
   public getHealthSummary(): HealthSummary {
@@ -134,7 +191,7 @@ export class TaskCatalogService {
       service: "teamflow-api",
       status: "ok",
       contractVersion: "1.1.0",
-      taskCount: this.tasks.size,
+      taskCount: this.repository.countAllAcrossTenantsForHealth(),
     });
   }
 }

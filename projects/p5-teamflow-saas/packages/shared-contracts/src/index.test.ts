@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  canRoleExecuteTaskAction,
   CreateTaskInputSchema,
   getAllowedTaskActions,
+  hasWorkspacePermission,
+  InviteMemberInputSchema,
   ProblemDetailsSchema,
   resolveNextTaskStatus,
   TASK_TRANSITION_TABLE,
@@ -9,6 +12,8 @@ import {
   TaskStatusSchema,
   TEAMFLOW_ERROR_CODES,
   TransitionTaskInputSchema,
+  WORKSPACE_ROLE_PERMISSIONS,
+  WorkspaceRoleSchema,
 } from "./index.js";
 
 describe("@ts-expert/p5-shared-contracts", () => {
@@ -79,5 +84,16 @@ describe("@ts-expert/p5-shared-contracts", () => {
     expect(getAllowedTaskActions("in_review")).toEqual(["REQUEST_CHANGES", "BLOCK", "COMPLETE"]);
     expect(getAllowedTaskActions("archived")).toEqual([]);
     expect(TransitionTaskInputSchema.safeParse({ action: "BLOCK", reason: "等待评审" }).success).toBe(true);
+  });
+
+  it("WORKSPACE_ROLE_PERMISSIONS 应穷尽覆盖 4 种工作区角色并收紧权限边界", () => {
+    expect(Object.keys(WORKSPACE_ROLE_PERMISSIONS).sort()).toEqual([...WorkspaceRoleSchema.options].sort());
+    expect(hasWorkspacePermission("owner", "member:manage_role")).toBe(true);
+    expect(hasWorkspacePermission("admin", "member:manage_role")).toBe(false);
+    expect(canRoleExecuteTaskAction("member", "START_WORK")).toBe(true);
+    expect(canRoleExecuteTaskAction("member", "ARCHIVE")).toBe(false);
+    expect(canRoleExecuteTaskAction("viewer", "START_WORK")).toBe(false);
+    expect(InviteMemberInputSchema.safeParse({ email: "dev@acme.com", role: "owner" }).success).toBe(false);
+    expect(InviteMemberInputSchema.safeParse({ email: "dev@acme.com", role: "member" }).success).toBe(true);
   });
 });
