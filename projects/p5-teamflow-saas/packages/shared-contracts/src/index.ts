@@ -48,3 +48,28 @@ export {
   type InviteMemberInput,
   type UpdateMemberRoleInput,
 } from "./workspace-contract.js";
+
+export {
+  TEAMFLOW_API_CONTRACT_VERSION,
+  TaskListResponseSchema,
+  TransitionTaskResponseSchema,
+  WorkspaceListResponseSchema,
+  buildTeamflowOpenApiDocument,
+  computeOpenApiFingerprint,
+  diffOpenApiCompatibility,
+  type TaskListResponse,
+  type TransitionTaskResponse,
+  type WorkspaceListResponse,
+  type OpenApiSchemaProperty,
+  type OpenApiObjectSchema,
+  type OpenApiOperationSpec,
+  type OpenApiDocument,
+  type ApiCompatibilityIssue,
+} from "./api-contract.js";
+
+export {
+  ERROR_I18N_CATALOG,
+  resolveLocalizedErrorMessage,
+  formatLocalizedProblem,
+  type SupportedLocale,
+} from "./error-i18n.js";

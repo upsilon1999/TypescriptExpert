@@ -61,7 +61,9 @@ describe("@ts-expert/p5-web task-view-model", () => {
 
     expect(formatProblemBanner(conflictProblem)).toContain("不允许执行此操作");
     expect(formatProblemBanner(conflictProblem)).toContain(TEAMFLOW_ERROR_CODES.ILLEGAL_TASK_TRANSITION);
+    expect(formatProblemBanner(conflictProblem, "en-US")).toContain("not allowed");
     expect(formatProblemBanner(roleProblem)).toContain("角色权限不足");
+    expect(formatProblemBanner(roleProblem, "en-US")).toContain("does not permit");
   });
 
   it("阻塞态应展示阻塞原因横幅，归档终态应自动派生空操作按钮列表", () => {

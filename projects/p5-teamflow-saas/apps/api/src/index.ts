@@ -28,3 +28,8 @@ export {
   type PrismaQueryHookArgs,
   type PrismaTenantOperation,
 } from "./tenant/prisma-tenant-extension.template.js";
+export {
+  TeamflowHttpRouter,
+  type HttpRouterRequest,
+  type HttpRouterResponse,
+} from "./openapi/teamflow-http-router.js";

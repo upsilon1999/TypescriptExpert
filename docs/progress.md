@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `34 / 42` 课已通过评审（`81.0%`） |
-| **实战项目进度** | `4 / 6` 个项目已验收，`P5` 持续演进中（`P1`/`P2`/`P3`/`P4` 均已正式 `ACCEPTED`；`P5` 已落地 pnpm Monorepo 三包骨架、共享 6 态表驱动 FSM 与多工作区权限矩阵、`TaskEntity` 充血领域实体、`AsyncLocalStorage` Fail-Closed 租户上下文 + `TenantScopedTaskRepository` 强制隔离仓储 + `WorkspaceMembershipService` + Prisma Extension/RLS 生产模板及前端角色感知视图模型，5 套共 21 条单元测试全绿） |
-| **当前所处阶段** | `Phase 5 - 中大型复杂业务全栈架构与 Monorepo 工程化`（`L34` 已通过） |
+| **总体课程进度** | `35 / 42` 课已通过评审（`83.3%`） |
+| **实战项目进度** | `4 / 6` 个项目已验收，`P5` 持续演进中（`P1`/`P2`/`P3`/`P4` 均已正式 `ACCEPTED`；`P5` 已落地 pnpm Monorepo 三包骨架、共享 6 态表驱动 FSM 与多工作区权限矩阵、`TaskEntity` 充血领域实体、`AsyncLocalStorage` Fail-Closed 租户隔离、OpenAPI 3.1 单一真相源/兼容性比对器/契约化 HTTP 路由分发、前端零手写路径强类型 SDK 含契约指纹漂移门禁与中英文多语言错误目录，7 套共 30 条单元测试全绿） |
+| **当前所处阶段** | `Phase 5 - 中大型复杂业务全栈架构与 Monorepo 工程化`（`L35` 已通过） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L35`（Step 1：深度分析 — 全链路类型安全与 API 契约演进：OpenAPI SDK 生成与版本兼容，在 `projects/p5-teamflow-saas` 中联通后端 OpenAPI 规范到前端强类型 SDK 的自动生成与向后兼容演进）** |
-| **上次会话交接摘要** | 完成 `L34` 三步走全流程（独立子 Agent 两轮对抗评审：R1 `REJECTED` 89/100，触发 `B8` `L34-D01` 行号与改错实验 2 报错行号偏移，另有 `R1-02`~`R1-05` → 全部整改含 `acceptInvite` 最后一位 `owner` 保护、前端默认最小权限 `"viewer"` 与 Prisma Extension 拦截裸 `update`/`delete` → R2 `PASSED` 98/100，视角 A 49/50、视角 B 49/50，0 Blocker，全部单项 `>= 9`），产出 2 个零外部依赖独立 Demo（`L34-D01` 117 行模块全局变量并发串味 vs `AsyncLocalStorage` Fail-Closed 强制隔离与隐蔽 404 实验室含 3 条单测，`L34-D02` 119 行 Prisma Extension 拦截裸 `findUnique` + 跨工作区角色切换与最后 `owner` 保护实验室含 3 条单测，实测全部 3 组 Break-It Lab）、升级 `projects/p5-teamflow-saas`（`shared-contracts` 新增 3 个租户错误码与 `workspace-contract.ts` 4 级角色权限矩阵；`apps/api` 新增 `src/tenant/` 4 文件落地 `AsyncLocalStorage` 上下文、强制隔离仓储、工作区成员/邀请服务与 Prisma `$extends`/PostgreSQL `FORCE RLS` 生产模板，改造 `TaskCatalogService` 防客户端伪造写入与跨租户隐蔽 404；`apps/web` 补全错误横幅、默认 `"viewer"` 角色裁剪按钮与 `toWorkspaceSwitcherViewModel`；`AGENTS.md` 新增多租户安全红线；5 套共 21 条单测全绿），并在 `docs/glossary.md` 追加 10 组新术语至累计 433 项。 |
+| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L36`（Step 1：深度分析 — 并发冲突、幂等性设计与实时协同（SSE），在 `projects/p5-teamflow-saas` 中为关键写操作接入 `Idempotency-Key` 幂等防护、乐观锁并发冲突提示与 SSE 任务看板实时推送）** |
+| **上次会话交接摘要** | 完成 `L35` 三步走全流程（独立子 Agent 第 1 轮对抗评审一次性通过：R1 `PASSED` 92/100，视角 A 46/50、视角 B 46/50，0 Blocker，全部单项 `>= 8`），产出 2 个零外部依赖独立 Demo（`L35-D01` 114 行手写 `fetch`+`as` 静默崩溃 vs OpenAPI 3.1 派生强类型 SDK 与 SHA-256 契约指纹漂移门禁实验室含 3 条单测，`L35-D02` 120 行 API 向后兼容静态比对器 + Expand-Contract 三步演进/`Deprecation`/`Sunset` 头 + 中英文错误目录与未知码向前兼容兜底实验室含 3 条单测，实测全部 4 组 Break-It Lab）、升级 `projects/p5-teamflow-saas`（`shared-contracts` 新增 `api-contract.ts` 与 `error-i18n.ts`，实现纯 TS 零 `node:*` 依赖的 OpenAPI 3.1 生成器、FNV-1a 64 位指纹、兼容性比对器与中英文错误目录；`apps/api` 新增 `TeamflowHttpRouter` 暴露 `/api/v1/openapi.json` 与 `/api/v1/legacy/tasks` 弃用头；`apps/web` 新增 `generated-api-types.ts` 与 `createTeamflowApiClient` 强类型 SDK 及指纹漂移自检，升级 `formatProblemBanner` 支持多语言；`AGENTS.md` 新增第 4 节契约演进与 SDK 同步红线；7 套共 30 条单测全绿），并在 `docs/glossary.md` 追加 10 组新术语至累计 443 项，全仓 `verify:all` 78 个包全绿。 |
 
 ---
 
@@ -28,7 +28,7 @@
 | **P2** | `projects/p2-habit-dashboard-web` | Phase 2 (L12–L18) | `ACCEPTED` | `L18` | **已正式结项验收**：完整落地 Vite 6 + React 19 + TS 5.8 严格模式 + Tailwind CSS v4 `@theme` 设计令牌 + React Router v7 嵌套路由与 `React.lazy` 代码分割 + TanStack Query v5 缓存与乐观回滚 + React Hook Form + Zod 表单与环境变量启动校验 + 无障碍交互式 SVG 数据图表 + 13 套共 64 条 Vitest / Testing Library 自动化测试与 Rollup `manualChunks` 4 分包生产构建全绿 |
 | **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `ACCEPTED` | `L24` | **已正式结项验收**：完整落地 Fastify 5 分层 + Prisma 6/PG 16 五表建模 + Zod 双边界校验 + RFC 7807 + Base64URL 游标分页 + `scrypt`/HS256/原子 Refresh 轮换与 BOLA 归属隔离 + Zod 单一真相源 OpenAPI 3.1 (`/docs/json`) 与 Swagger UI (`/docs`) + 10 套共 34 条离线自动化测试与 2 套可选真实 PostgreSQL 集成测试全绿 |
 | **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `ACCEPTED` | `L31` | **已正式结项验收**：完整落地 NestJS 11 + `FastifyAdapter` + Prisma 6 + Pino 9 企业级后端（含 Zod Fail-Fast、`ObservabilityModule` `AsyncLocalStorage` `traceId` 透传与 33 条敏感脱敏路径、双 `APP_GUARD` RBAC/ABAC、不可篡改 SHA-256 哈希链审计、防超卖悲观行锁/乐观锁 CAS 事务、Cache-Aside 缓存与延迟超时/退避/DLQ 队列、4 条降序复合索引与参数化原生 SQL 键集分页、`/health/live` 与 `/health/ready` 双探针与优雅停机排空，7 套共 32 条 Vitest 单元与端到端架构验收测试全绿） |
-| **P5** | `projects/p5-teamflow-saas` | Phase 5 (L32–L37) | `IN_PROGRESS` | `L34` | 已完成 pnpm Monorepo 三包骨架与边界门禁、`packages/shared-contracts` 共享 6 态表驱动 FSM 与多工作区权限矩阵、`apps/api` 充血领域实体 `TaskEntity` + `AsyncLocalStorage` Fail-Closed 租户上下文 + `TenantScopedTaskRepository` 强制隔离仓储 + `WorkspaceMembershipService` + Prisma Extension/RLS 模板，以及 `apps/web` 角色感知操作按钮裁剪与工作区切换视图模型，5 套共 21 条单测全绿 |
+| **P5** | `projects/p5-teamflow-saas` | Phase 5 (L32–L37) | `IN_PROGRESS` | `L35` | 已完成 pnpm Monorepo 三包骨架与边界门禁、`packages/shared-contracts` 共享 6 态表驱动 FSM/多工作区权限矩阵/OpenAPI 3.1 生成器/兼容性比对器/中英文错误目录、`apps/api` 充血领域实体 `TaskEntity` + `AsyncLocalStorage` 多租户隔离 + `TeamflowHttpRouter` 契约化路由与弃用头，以及 `apps/web` 角色感知操作按钮裁剪与零手写路径强类型 SDK（含契约指纹漂移门禁），7 套共 30 条单测全绿 |
 | **P6** | `projects/p6-ai-spec-ops-platform` | Phase 6 (L38–L42) | `NOT_STARTED` | — | — |
 
 ---
@@ -73,7 +73,7 @@
 | Phase 5 | `L32` | pnpm Monorepo 工程化：多包拆分、依赖拓扑与共享契约包 | ✅ | ✅ | ✅ | `95/100 (R2)` | `PASSED` |
 | Phase 5 | `L33` | 复杂业务建模：轻量 DDD 分层、领域实体与有限状态机（FSM） | ✅ | ✅ | ✅ | `97/100 (R2)` | `PASSED` |
 | Phase 5 | `L34` | 多租户 SaaS 架构与数据隔离：从零防止“跨公司串数据”事故 | ✅ | ✅ | ✅ | `98/100 (R2)` | `PASSED` |
-| Phase 5 | `L35` | 全链路类型安全与 API 契约演进：OpenAPI SDK 生成与版本兼容 | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 5 | `L35` | 全链路类型安全与 API 契约演进：OpenAPI SDK 生成与版本兼容 | ✅ | ✅ | ✅ | `92/100 (R1)` | `PASSED` |
 | Phase 5 | `L36` | 并发冲突、幂等性设计与实时协同（SSE） | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 5 | `L37` | 中大型前端工作台架构：权限路由、状态切分与渲染性能治理（P5 验收） | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 6 | `L38` | 自动化测试金字塔与 Playwright 全栈 E2E 实战 | ⬜ | ⬜ | ⬜ | — | `TODO` |
@@ -87,6 +87,8 @@
 ## 4. 会话交接日志（Session Handoff Log）
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
+
+- **Session 35（`L35` 交付 · `P5` OpenAPI 3.1 强类型 SDK、向后兼容演进门禁与多语言错误目录落地）**：完成 `L35` 三件套（`lessons/phase-05-fullstack-monorepo/L35-openapi-sdk-and-contract-evolution/`）、2 个零外部依赖独立 Demo（`L35-D01` 114 行手写 `fetch`+`as` 静默崩溃 vs OpenAPI 3.1 派生强类型 SDK 与 SHA-256 契约指纹漂移门禁实验室含 3 条单测，`L35-D02` 120 行 API 向后兼容静态比对器 + Expand-Contract 三步安全演进/`Deprecation`/`Sunset` 头 + 中英文错误目录与未知码向前兼容兜底实验室含 3 条单测，实测全部 4 组 Break-It Lab）、升级 `projects/p5-teamflow-saas`（`packages/shared-contracts` 新增 `api-contract.ts` 纯 TS OpenAPI 3.1 生成器/FNV-1a 64 位指纹/向后兼容比对器与 `error-i18n.ts` 中英文穷尽错误目录；`apps/api` 新增 `TeamflowHttpRouter` 暴露 `/api/v1/openapi.json`、业务端点与 `/api/v1/legacy/tasks` 弃用日落头；`apps/web` 新增 `generated-api-types.ts`、`createTeamflowApiClient` 强类型 SDK 与 `assertSdkInSyncWithOpenApi()` 漂移自检，升级 `formatProblemBanner` 支持多语言；`AGENTS.md` 新增第 4 节契约演进与 SDK 同步红线；7 套共 30 条单测与边界门禁全绿），并在 `docs/glossary.md` 追加 10 组新术语至累计 443 项。Step 3 独立子 Agent 首轮对抗评审直接 `PASSED`（92/100，0 Blocker），全仓 `verify:all` 78 个包全绿。下次新会话直接启动 **`L36`**（并发冲突、幂等性设计与实时协同（SSE），为 `P5` 接入 `Idempotency-Key` 幂等防护、乐观锁冲突提示与 SSE 实时看板同步）。
 
 - **Session 34（`L34` 交付 · `P5` 多租户 `AsyncLocalStorage` 强制数据隔离与工作区成员角色体系落地）**：完成 `L34` 三件套（`lessons/phase-05-fullstack-monorepo/L34-multi-tenant-saas-isolation/`）、2 个零外部依赖独立 Demo（`L34-D01` 117 行模块全局变量并发串味 vs `AsyncLocalStorage` Fail-Closed 强制隔离与隐蔽 404 实验室含 3 条单测，`L34-D02` 119 行 Prisma Extension 拦截裸 `findUnique` + 跨工作区角色切换与最后一位 `owner` 保护实验室含 3 条单测，实测全部 3 组 Break-It Lab）、升级 `projects/p5-teamflow-saas`（`packages/shared-contracts` 新增 `TENANT_CONTEXT_MISSING`/`INSUFFICIENT_WORKSPACE_ROLE`/`INVITE_INVALID_OR_EXPIRED` 与 `workspace-contract.ts` 4 级角色权限矩阵；`apps/api` 新增 `src/tenant/` 4 文件落地 `AsyncLocalStorage` 上下文、`TenantScopedTaskRepository` 强制隔离仓储、`WorkspaceMembershipService`（含 `updateMemberRole` 与 `acceptInvite` 双重最后 `owner` 保护）与 Prisma `$extends`（拦截裸 `findUnique`/`update`/`delete`）/PostgreSQL `FORCE RLS` 生产模板，改造 `TaskCatalogService` 拦截伪造 `workspaceSlug` 写入并执行跨租户隐蔽 404；`apps/web` 补全错误横幅、默认 `"viewer"` 最小权限裁剪卡片按钮与 `toWorkspaceSwitcherViewModel`；`AGENTS.md` 新增多租户安全红线；5 套共 21 条单测与边界门禁全绿），并在 `docs/glossary.md` 追加 10 组新术语至累计 433 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 89/100，触发 `B8` → 整改全部 `R1-01`~`R1-05` → R2 `PASSED` 98/100），全仓 `verify:all` 全绿。下次新会话直接启动 **`L35`**（全链路类型安全与 API 契约演进：OpenAPI SDK 生成与版本兼容，联通 `P5` 前后端全链路契约）。
 

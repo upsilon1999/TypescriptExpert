@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildTeamflowOpenApiDocument,
   canRoleExecuteTaskAction,
+  computeOpenApiFingerprint,
   CreateTaskInputSchema,
+  diffOpenApiCompatibility,
+  ERROR_I18N_CATALOG,
+  formatLocalizedProblem,
   getAllowedTaskActions,
   hasWorkspacePermission,
   InviteMemberInputSchema,
@@ -95,5 +100,82 @@ describe("@ts-expert/p5-shared-contracts", () => {
     expect(canRoleExecuteTaskAction("viewer", "START_WORK")).toBe(false);
     expect(InviteMemberInputSchema.safeParse({ email: "dev@acme.com", role: "owner" }).success).toBe(false);
     expect(InviteMemberInputSchema.safeParse({ email: "dev@acme.com", role: "member" }).success).toBe(true);
+  });
+
+  it("buildTeamflowOpenApiDocument 应产出标准 OpenAPI 3.1 规范与确定性契约指纹", () => {
+    const docA = buildTeamflowOpenApiDocument();
+    const docB = buildTeamflowOpenApiDocument();
+    expect(docA.openapi).toBe("3.1.0");
+    expect(Object.keys(docA.paths)).toContain("/api/v1/tasks");
+    expect(Object.keys(docA.paths)).toContain("/api/v1/tasks/{taskId}/transitions");
+    expect(docA.paths["/api/v1/legacy/tasks"]?.get?.deprecated).toBe(true);
+    expect(computeOpenApiFingerprint(docA)).toBe(computeOpenApiFingerprint(docB));
+    expect(computeOpenApiFingerprint(docA)).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  it("diffOpenApiCompatibility 应拦截破坏性变更并放行向后兼容扩展", () => {
+    const base = buildTeamflowOpenApiDocument();
+    // 1. 向后兼容：新增可选响应字段与全新端点
+    const compatNext = {
+      ...base,
+      paths: {
+        ...base.paths,
+        "/api/v1/health": {
+          get: {
+            ...base.paths["/api/v1/health"]!.get!,
+            responses: {
+              "200": {
+                ...base.paths["/api/v1/health"]!.get!.responses["200"]!,
+                properties: {
+                  ...base.paths["/api/v1/health"]!.get!.responses["200"]!.properties,
+                  region: { type: "string" as const },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+    expect(diffOpenApiCompatibility(base, compatNext)).toEqual([]);
+
+    // 2. 破坏性变更：直接删除 /api/v1/legacy/tasks 且给 POST /api/v1/tasks 新增必填入参
+    const { "/api/v1/legacy/tasks": _removed, ...restPaths } = base.paths;
+    const breakingNext = {
+      ...base,
+      paths: {
+        ...restPaths,
+        "/api/v1/tasks": {
+          ...base.paths["/api/v1/tasks"]!,
+          post: {
+            ...base.paths["/api/v1/tasks"]!.post!,
+            requestBody: {
+              ...base.paths["/api/v1/tasks"]!.post!.requestBody!,
+              required: [...base.paths["/api/v1/tasks"]!.post!.requestBody!.required, "departmentId"],
+              properties: {
+                ...base.paths["/api/v1/tasks"]!.post!.requestBody!.properties,
+                departmentId: { type: "string" as const },
+              },
+            },
+          },
+        },
+      },
+    };
+    const issues = diffOpenApiCompatibility(base, breakingNext);
+    expect(issues.map((i) => i.kind).sort()).toEqual([
+      "ENDPOINT_REMOVED",
+      "REQUIRED_REQUEST_FIELD_ADDED",
+    ]);
+  });
+
+  it("ERROR_I18N_CATALOG 应覆盖全部共享错误码且对未来未知错误码提供向前兼容兜底", () => {
+    const allCodes = Object.values(TEAMFLOW_ERROR_CODES).sort();
+    expect(Object.keys(ERROR_I18N_CATALOG["zh-CN"]).sort()).toEqual(allCodes);
+    expect(Object.keys(ERROR_I18N_CATALOG["en-US"]).sort()).toEqual(allCodes);
+    expect(formatLocalizedProblem({ code: TEAMFLOW_ERROR_CODES.VERSION_CONFLICT }, "en-US")).toContain(
+      "updated by a teammate",
+    );
+    expect(formatLocalizedProblem({ code: "TEAMFLOW_FUTURE_RATE_LIMIT" }, "zh-CN")).toContain(
+      "操作暂时无法完成",
+    );
   });
 });

@@ -1,0 +1,11 @@
+{
+  "name": "@ts-expert/demo-l35-d02-api-compat-and-i18n-errors",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "tsx src/index.ts"
+  }
+}

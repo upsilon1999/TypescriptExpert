@@ -28,7 +28,14 @@ apps/api  (@ts-expert/p5-api)  ──┘
 3. **严禁裸 `findUnique` 绕过租户过滤**：所有多租户模型读写必须经过 `TenantScopedTaskRepository` 或 Prisma Client Extension（`$extends`）强制注入 `workspaceSlug`，并对跨租户资源读取统一返回隐蔽式 `404`。
 4. **租户内角色变更不变量**：工作区至少必须保留 1 位 `owner`，严禁跳过最后一位 `owner` 保护或省略 `WorkspaceMembership` 归属校验。
 
-## 4. 提交前强制自动化门禁
+## 4. API 契约演进与 OpenAPI SDK 同步红线（L35 新增）
+
+1. **禁止手改生成产物**：`apps/web/src/sdk/generated-api-types.ts` 视作 OpenAPI 3.1 Codegen 生成产物，任何接口变更必须先修改 `packages/shared-contracts` 中的 OpenAPI 契约并同步更新指纹，严禁直接手改生成文件凑编译通过。
+2. **禁止裸 `fetch` + `as Dto`**：前端调用业务接口必须经由 `createTeamflowApiClient`，严禁手写硬编码 URL 路径或使用 `as TaskDto` 跳过 Zod 运行时响应校验。
+3. **强制向后兼容演进**：在 `/api/v1` 大版本内，严禁一步删除或重命名响应字段、严禁给已有接口新增必填入参；字段更名或废弃必须走 **Expand-Contract** 并存周期，并在弃用响应中输出 `Deprecation` 与 `Sunset` 响应头。
+4. **错误提示多语言与向前兼容**：后端仅返回稳定机器错误码，前端必须通过 `ERROR_I18N_CATALOG` / `formatLocalizedProblem` 映射友好文案，并对未来未知错误码保留安全兜底。
+
+## 5. 提交前强制自动化门禁
 
 每次改动（含 AI 协助生成的代码）必须依次执行并通过：
 

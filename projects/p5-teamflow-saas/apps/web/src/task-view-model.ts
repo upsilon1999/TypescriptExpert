@@ -1,8 +1,10 @@
 import {
   canRoleExecuteTaskAction,
+  ERROR_I18N_CATALOG,
+  formatLocalizedProblem,
   getAllowedTaskActions,
-  TEAMFLOW_ERROR_CODES,
   type ProblemDetails,
+  type SupportedLocale,
   type TaskAction,
   type TaskDto,
   type TaskPriority,
@@ -50,17 +52,8 @@ export const WORKSPACE_ROLE_LABELS: Readonly<Record<WorkspaceRole, string>> = {
   viewer: "只读访客",
 };
 
-export const ERROR_CODE_BANNERS: Readonly<Record<TeamflowErrorCode, string>> = {
-  [TEAMFLOW_ERROR_CODES.VALIDATION_FAILED]: "提交内容格式不符合要求，请检查标红字段。",
-  [TEAMFLOW_ERROR_CODES.TASK_NOT_FOUND]: "目标工单不存在或已被归档清理。",
-  [TEAMFLOW_ERROR_CODES.WORKSPACE_ACCESS_DENIED]: "你当前没有权限访问该工作区数据。",
-  [TEAMFLOW_ERROR_CODES.TENANT_CONTEXT_MISSING]: "当前工作区会话已失效，请重新选择工作区后再试。",
-  [TEAMFLOW_ERROR_CODES.INSUFFICIENT_WORKSPACE_ROLE]: "你在当前工作区的角色权限不足，无法执行此操作。",
-  [TEAMFLOW_ERROR_CODES.INVITE_INVALID_OR_EXPIRED]: "工作区邀请链接无效、已过期或与当前账号邮箱不匹配。",
-  [TEAMFLOW_ERROR_CODES.VERSION_CONFLICT]: "该工单已被同事更新，请刷新最新内容后重试。",
-  [TEAMFLOW_ERROR_CODES.ILLEGAL_TASK_TRANSITION]: "当前工单状态不允许执行此操作，请刷新后查看可用动作。",
-  [TEAMFLOW_ERROR_CODES.DOMAIN_INVARIANT_VIOLATION]: "操作未满足业务规则要求（例如标记阻塞时必须填写阻塞原因）。",
-};
+export const ERROR_CODE_BANNERS: Readonly<Record<TeamflowErrorCode, string>> =
+  ERROR_I18N_CATALOG["zh-CN"];
 
 export interface TaskActionButtonViewModel {
   readonly action: TaskAction;
@@ -118,6 +111,9 @@ export function toWorkspaceSwitcherViewModel(
   }));
 }
 
-export function formatProblemBanner(problem: ProblemDetails): string {
-  return `${ERROR_CODE_BANNERS[problem.code]}（错误码：${problem.code}）`;
+export function formatProblemBanner(
+  problem: ProblemDetails,
+  locale: SupportedLocale = "zh-CN",
+): string {
+  return formatLocalizedProblem(problem, locale);
 }
