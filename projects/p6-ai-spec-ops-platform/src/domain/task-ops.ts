@@ -19,6 +19,7 @@ export interface OpsTaskRecord {
   readonly status: TaskStatus;
   readonly blockedReason?: string;
   readonly createdBy: string;
+  readonly createdAtMs: number;
   readonly version: number;
 }
 
@@ -65,6 +66,7 @@ export class MultiTenantTaskOpsService {
   }
 
   private seedInitialTasks(): void {
+    const now = Date.now();
     const seed: readonly OpsTaskRecord[] = [
       {
         id: "TF-1001",
@@ -72,6 +74,7 @@ export class MultiTenantTaskOpsService {
         title: "配置核心支付主链路 E2E 回归",
         status: "todo",
         createdBy: "alice@acme.dev",
+        createdAtMs: now - 30 * 60_000,
         version: 1,
       },
       {
@@ -80,6 +83,7 @@ export class MultiTenantTaskOpsService {
         title: "Beta 租户机密财务对账任务",
         status: "todo",
         createdBy: "bob@beta.dev",
+        createdAtMs: now - 30 * 60_000,
         version: 1,
       },
     ];
@@ -112,6 +116,7 @@ export class MultiTenantTaskOpsService {
       title: parsed.data.title,
       status: "todo",
       createdBy: actor.email,
+      createdAtMs: Date.now(),
       version: 1,
     };
     this.tasks.set(created.id, created);
@@ -162,6 +167,7 @@ export class MultiTenantTaskOpsService {
       title: existing.title,
       status: nextStatus,
       createdBy: existing.createdBy,
+      createdAtMs: existing.createdAtMs,
       version: existing.version + 1,
     };
     this.tasks.set(existing.id, updated);

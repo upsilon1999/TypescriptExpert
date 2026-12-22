@@ -1,0 +1,11 @@
+{
+  "name": "@ts-expert/demo-l41-d01-spec-driven-ai-guardrails",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "tsx src/index.ts"
+  }
+}

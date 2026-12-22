@@ -5,11 +5,15 @@
 
 ---
 
-## 1. 当前已落地能力（截至 `L40`）
+## 1. 当前已落地能力（截至 `L41`）
 
 - **多租户工单领域与全栈工作台服务**（`src/domain/task-ops.ts`、`src/server/app-server.ts`）：
   - 支持 `acme-eng` 与 `beta-labs` 双租户隔离、`owner`/`member`/`viewer` 三级角色权限与 6 态工单有限状态机；
-  - 提供语义化 HTML 工作台（`/login`、`/workbench`）与完整 JSON REST API（`/api/v1/health`、`/api/v1/auth/login`、`/api/v1/auth/me`、`/api/v1/tasks`、`/api/v1/tasks/:id/transition`）。
+  - 提供语义化 HTML 工作台（`/login`、`/workbench`）与完整 JSON REST API（`/api/v1/health`、`/api/v1/auth/login`、`/api/v1/auth/me`、`/api/v1/tasks`、`/api/v1/tasks/:id/transition`、`/api/v1/sla/alerts`、`/api/v1/sla/policy`）。
+- **Spec 驱动多租户 SLA 超时预警规则引擎与 AI PR 安全门禁**（`specs/sla-alert-engine.spec.md`、`src/sla/sla-engine.ts`、`src/ai-governance/pr-security-gate.ts`、`src/sla/sla-engine.test.ts`）：
+  - 示范企业级 **Spec + Rules + Automated Gate** 端到端交付闭环：先编写可执行 Spec 与验收矩阵，再以严格 TypeScript + Zod `.strict()` + 有界历史缓冲实现 SLA 引擎；
+  - 暴露受多租户与 RBAC 保护的 `GET /api/v1/sla/alerts` 与仅 `owner` 可调用的 `PUT /api/v1/sla/policy`；
+  - 内置 8 类高危 AI 反模式静态扫描器（`pr-security-gate.ts`），并在单元测试中对 `P6` 真实业务源码目录执行零告警门禁自检。
 - **测试金字塔底层与中层测试**（`src/p6-l38.test.ts`）：
   - Vitest 领域单测 + 本地 HTTP 全栈集成测试 + AI 生成 E2E 反模式静态审计测试（`src/e2e-kit/e2e-audit.ts`）。
 - **真实 Playwright 全栈 E2E 回归套件**（`playwright.config.ts`、`e2e/auth.setup.ts`、`e2e/tenant-workflow.spec.ts`）：

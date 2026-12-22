@@ -529,3 +529,14 @@
 | `L40` | 并发控制组 | GitHub Actions `concurrency` | 给同一分支或 PR 流水线声明互斥分组，连续推送时自动取消排队中的旧任务或串行化部署的机制 | PR 阶段可配 `cancel-in-progress: true` 节省算力；`main` 主分支含数据库迁移与发布时必须保持 `false` 串行排队，严禁中途强杀 |
 | `L40` | Docker 新一代构建引擎 | Docker BuildKit | Docker 内置的现代并发构建引擎，支持多阶段并行执行、`--mount=type=cache` 跨构建缓存挂载与按需跳过无关阶段 | 需配合 Dockerfile 首行 `# syntax=docker/dockerfile:1.7` 与合理层序才能把热构建压缩到十几秒 |
 | `L40` | Node.js 包管理器协调器 | Corepack | Node.js 内置的包管理器版本管理工具，能按 `package.json` 的 `packageManager` 字段自动激活指定版本的 `pnpm` | 在精简版 Alpine 基础镜像里无需全局 `npm i -g pnpm`，执行 `corepack enable` 即可锁定完全一致的 pnpm 版本 |
+
+| `L41` | 规格驱动开发 | Spec-Driven Development (SDD) | 在让 AI 编写业务代码前，先用结构化轻量文档锁死输入输出契约、权限边界、临界规则与验收测试矩阵的工程研发方法 | Spec 紧贴代码存放于 `specs/*.spec.md` 并随 Git 演进，只锁边界与验收标准而不写死底层循环细节 |
+| `L41` | 氛围编程 | Vibe Coding | 不写规格、不设类型契约与自动化测试护栏，仅凭模糊口头提示词让 AI 自由发挥、看表面正常路径能跑就合入的高风险做法 | 极易产出“正常路径全绿、安全与并发边界全裸奔”的精致垃圾，中大型生产项目严禁采用 |
+| `L41` | 上下文工程 | Context Engineering | 系统化裁剪并按需向 AI 喂入最小精准背景（`AGENTS.md`、Spec、关键类型契约与真实报错日志）的工程实践 | 避免把整仓无关代码一股脑塞进对话框稀释模型注意力，也防止将敏感凭证带入上下文 |
+| `L41` | 项目级 AI 规则文件 | `AGENTS.md` / Rules | 随项目源码保存在 Git 仓库中的持久化工程宪法，向人类与 AI Agent 明确分层边界、安全红线与必跑校验命令 | 属于软性上下文约束，必须与 `tsc`、Zod、单元测试和静态扫描等确定性门禁配合使用 |
+| `L41` | AI 幻觉与幻觉 API | AI Hallucination & Hallucinated API | 大语言模型基于概率编造出看似合理、但现实库或当前版本中根本不存在的方法名、配置项或枚举值的现象 | 必须依靠 `tsc --noEmit` 严格静态检查与真实测试运行第一时间拦截，严禁凭肉眼盲信 |
+| `L41` | 类型逃生舱 | Type Escape Hatch | 在 TypeScript 中使用 `any`、`as unknown as`、`!` 非空断言或 `@ts-ignore` 强行关闭编译器安全检查的危险后门 | AI 在修报错走捷径时极易偷偷塞入，必须通过静态扫描门禁在 CI 阶段一票阻断 |
+| `L41` | 提示词注入 | Prompt Injection | 攻击者在普通用户输入数据中夹带伪装成系统指令的恶意文本，诱骗接入大模型的系统违背原有安全边界泄露或越权操作 | 防护核心是系统指令与不可信用户数据严格分离，且模型输出触发任何写操作前仍须过后端 RBAC 与 Zod 校验 |
+| `L41` | 永真测试与断言放水 | Tautological Test & Assertion Weakening | 过度 Mock 到只测试假对象本身，或偷偷使用 `it.skip`、删弱断言、`expect(true).toBe(true)` 来伪造全绿报告的虚假测试 | Code Review AI PR 时必须把测试文件 Diff 放在最高优先级审查，严禁放水凑绿灯 |
+| `L41` | 服务等级协议 | Service Level Agreement (SLA) | 团队对工单或服务承诺的响应与处理时限标准（如高优工单 4 小时完结），按比例划分正常、预警与超时等级 | 评估逻辑应做成注入 `nowMs` 的纯函数并显式豁免 `done`/`archived` 等终态，便于毫秒级确定性单测 |
+| `L41` | 对抗式代码审查 | Adversarial Code Review | 放弃客套赞美，在独立干净上下文中假设 PR 藏着并发、越权与注入漏洞并按固定高危清单逐行找反例的深度审查法 | 切忌在写代码的同一对话里让 AI 自夸放行；应结合静态安全扫描与独立上下文清单双重把关 |

@@ -12,6 +12,7 @@ import {
   type PerfMetricsSnapshot,
   type SlowRequestMonitorOptions,
 } from "../perf/slow-request-monitor.js";
+import { SlaAlertEngine } from "../sla/sla-engine.js";
 
 const LoginInputSchema = z
   .object({
@@ -72,7 +73,11 @@ async function readJsonBody(req: http.IncomingMessage): Promise<unknown> {
   }
   const text = Buffer.concat(chunks).toString("utf8");
   if (!text) return {};
-  return JSON.parse(text) as unknown;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new TaskOpsError(400, "INVALID_JSON", "请求体不是合法的 JSON 格式");
+  }
 }
 
 function sendJson(
@@ -226,6 +231,7 @@ export async function startP6OpsServer(
 ): Promise<P6OpsServerHandle> {
   const taskService = new MultiTenantTaskOpsService();
   const perfMonitor = new SlowRequestMonitor(options);
+  const slaEngine = new SlaAlertEngine();
   let loginCallCount = 0;
 
   const server = http.createServer(async (req, res) => {
@@ -329,6 +335,19 @@ export async function startP6OpsServer(
 
       if (req.method === "GET" && pathname === "/api/v1/ops/perf-metrics") {
         sendJson(res, 200, perfMonitor.getSnapshot(), reqStartedAt);
+        return;
+      }
+
+      if (req.method === "GET" && pathname === "/api/v1/sla/alerts") {
+        const tasks = taskService.listTasks(actor);
+        sendJson(res, 200, slaEngine.evaluateTenantTasks(actor, tasks), reqStartedAt);
+        return;
+      }
+
+      if (req.method === "PUT" && pathname === "/api/v1/sla/policy") {
+        const body = await readJsonBody(req);
+        const updatedPolicy = slaEngine.updatePolicy(actor, body);
+        sendJson(res, 200, { tenantSlug: actor.tenantSlug, policy: updatedPolicy }, reqStartedAt);
         return;
       }
 

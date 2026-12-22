@@ -49,3 +49,16 @@
 3. **CI/CD 质量门禁严禁放水与漂移**：
    - GitHub Actions 必须声明最小权限 `permissions` 与 `concurrency` 并发控制组（且 `cancel-in-progress` 仅允许对 `pull_request` 开启，**严禁**对 `main` 主分支无条件取消以免强杀正在执行的数据库迁移与部署），安装依赖必须使用 `--frozen-lockfile`；
    - 必须严格串行守住 `Lint → Typecheck → Test → Build → Migrate → Deploy` 门禁，严禁对校验关卡开启 `continue-on-error: true` 或在配置文件中硬编码任何数据库密码与 Token。
+
+---
+
+## 4. Spec/Rules 驱动开发、AI Code Review 与安全治理红线（L41）
+
+1. **任何非平凡新模块必须 Spec 先行，禁止玄学 Vibe Coding**：
+   - 凡新增核心业务子模块（如 `specs/sla-alert-engine.spec.md`），必须先落盘包含“多租户/权限边界 + Zod 契约 + 确定性规则 + 验收用例矩阵”的轻量 Spec，再驱动 AI 在严格类型与测试护栏内实现。
+2. **四层确定性安全网缺一不可**：
+   - 严禁指望“口头提醒 AI 别犯错”；必须同步通过 **第 1 层 Spec/Rules → 第 2 层严格 `tsc --noEmit` → 第 3 层 Zod `.strict()` 运行时边界 → 第 4 层 Vitest 验收测试 + `pr-security-gate` 静态扫描**。
+3. **AI PR 必须经过独立上下文对抗式审查与自动化门禁**：
+   - 严禁在写代码的同一对话中让 AI 自夸放行；必须按 5 大隐蔽缺陷清单（类型逃生舱、跨租户 IDOR、TOCTOU 并发竞态、SQL/模板注入、静默吞错与永真/跳过测试）逐项核查。
+4. **AI 协作数据安全与防断言放水红线**：
+   - 严禁把真实 `.env`、私钥、生产 Token 贴入 AI 上下文；严禁把不可信用户输入直接拼入系统提示词（防范 Prompt Injection）；严禁 AI 通过 `it.skip`、削弱断言或 `continue-on-error: true` 伪造绿灯。
