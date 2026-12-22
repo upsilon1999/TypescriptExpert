@@ -11,12 +11,12 @@
 
 | 字段 | 当前值 |
 | :--- | :--- |
-| **总体课程进度** | `39 / 42` 课已通过评审（`92.9%`） |
-| **实战项目进度** | `5 / 6` 个项目已正式结项验收（`P1`/`P2`/`P3`/`P4`/`P5` 均已正式 `ACCEPTED`）；**`P6`（`projects/p6-ai-spec-ops-platform`）持续演进中**（已落地多租户工单工作台、9 条 Vitest 单元/集成/性能测试、真实 `@playwright/test` 6 条 E2E 用例、AI E2E 静态审计门禁、有界慢请求告警与事件循环监控器、`/api/v1/ops/perf-metrics`、`x-response-time-ms` 响应头及 `perf:bench` 并发压测诊断报告） |
-| **当前所处阶段** | `Phase 6 - 企业级质量保障、性能排查、云原生交付与 AI 协作工程化` 进行中（已完成 `L39`） |
+| **总体课程进度** | `40 / 42` 课已通过评审（`95.2%`） |
+| **实战项目进度** | `5 / 6` 个项目已正式结项验收（`P1`/`P2`/`P3`/`P4`/`P5` 均已正式 `ACCEPTED`）；**`P6`（`projects/p6-ai-spec-ops-platform`）持续演进中**（已落地多租户工单工作台、3 套共 13 条 Vitest 单元/集成/性能/交付审计测试、真实 `@playwright/test` 6 条 E2E 用例、AI E2E 静态审计门禁、有界慢请求告警与事件循环监控器、`/api/v1/ops/perf-metrics`、`perf:bench` 压测报告，以及 `tsconfig.build.json` 真实 `build`、Monorepo 根上下文多阶段 `Dockerfile`、`docker-compose.prod.yml`、`deploy/p5-monorepo.Dockerfile`、`deploy/ci-cd.github-actions.yml` 与 `delivery-audit` 静态门禁） |
+| **当前所处阶段** | `Phase 6 - 企业级质量保障、性能排查、云原生交付与 AI 协作工程化` 进行中（已完成 `L40`） |
 | **中断/进行中的任务** | `无` |
-| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L40`（Step 1：深度分析 — 容器化与 CI/CD 生产交付：Docker 多阶段构建与 GitHub Actions，并为 `P5`/`P6` 编写生产级多阶段 Dockerfile、Compose 编排与完整 GitHub Actions 工作流）** |
-| **上次会话交接摘要** | 完成 `L39` 三步走全流程（独立子 Agent 两轮对抗评审：R1 `REJECTED` 88/100，触发 `B3`/`B8` → 逐条整改 `R1-01`~`R1-04` → R2 `PASSED` 97/100，视角 A 49/50、视角 B 48/50，0 Blocker，全部单项 `>= 9`），产出 2 个零外部依赖独立 Demo（`L39-D01` Node.js 事件循环同步阻塞 vs 分片让出与无界缓存/未解绑监听器 vs 有界缓存实验室含 3 条单测，`L39-D02` PostgreSQL 连接池耗尽 vs `try/finally` 归还及前端 Core Web Vitals LCP/INP/CLS 诊断实验室含 3 条单测，实测全部 4 组 Break-It Lab）、升级 `projects/p6-ai-spec-ops-platform`（新增 `src/perf/slow-request-monitor.ts` 有界慢日志与 `monitorEventLoopDelay` 监控、`src/perf/load-tester.ts` 精确原始错误率 SLO 并发压测引擎与 Markdown 报告、`src/perf/run-benchmark.ts` `perf:bench` 脚本、`src/perf/perf-monitor.test.ts` 4 条测试，升级 `src/server/app-server.ts` 接入 `x-response-time-ms` 响应头、`/api/v1/ops/perf-metrics` 鉴权端点与停机 `dispose()`，更新 `AGENTS.md` 第 2 节性能红线与 `README.md`，共 2 套 9 条 Vitest 全绿），并在 `docs/glossary.md` 追加 11 组新术语至累计 482 项。 |
+| **下一步默认动作（Next Action）** | 按“三步走” SOP 启动 **`L41`（Step 1：深度分析 — 【AI 工程专题】Spec/Rules 驱动开发、AI Code Review 与安全治理，构建“含 5 处隐蔽缺陷的 AI 生成全栈 PR” Review 靶场，并在 `P6` 中通过完整 Spec + Rules + Automated Gate 端到端交付“SLA 超时预警规则引擎”子模块）** |
+| **上次会话交接摘要** | 完成 `L40` 三步走全流程（独立子 Agent 两轮对抗评审：R1 `REJECTED` 76/100，触发 `B1`/`B3`/`B6`/`B8` → 逐条整改 `R1-01`~`R1-08` → R2 `PASSED` 94/100，视角 A 47/50、视角 B 47/50，0 Blocker，全部单项 `>= 9`），产出 2 个零外部依赖独立 Demo（`L40-D01` 单阶段 1240MB vs 三阶段 168MB 多阶段瘦身、缓存排序与非 `root`/非 `0` 安全审计实验室含 3 条单测，`L40-D02` 6 阶段 CI/CD DAG Fail-Fast 阻断与 `--frozen-lockfile`/防放水 YAML 审计实验室含 3 条单测，实测全部 4 组 Break-It Lab）、升级 `projects/p6-ai-spec-ops-platform`（新增 `tsconfig.build.json` 与 `build`/`start:prod`、升级 `app-server.ts`/`start.ts` 支持 `HOST=0.0.0.0` 容器监听、落地 Monorepo 根上下文三阶段 `Dockerfile` + `.dockerignore` + `docker-compose.prod.yml`（含 `REDISCLI_AUTH` 健康探针与零硬编码密码）+ `deploy/p5-monorepo.Dockerfile` + `deploy/ci-cd.github-actions.yml`（PR 级 `cancel-in-progress` 保护主分支迁移）+ `src/delivery/delivery-audit.ts`/`.test.ts` 4 条真实交付物自检测试，更新 `AGENTS.md` 第 3 节与 `README.md`，共 3 套 13 条 Vitest 全绿），并在 `docs/glossary.md` 追加 12 组新术语至累计 494 项。 |
 
 ---
 
@@ -29,7 +29,7 @@
 | **P3** | `projects/p3-bookmark-api-service` | Phase 3 (L19–L24) | `ACCEPTED` | `L24` | **已正式结项验收**：完整落地 Fastify 5 分层 + Prisma 6/PG 16 五表建模 + Zod 双边界校验 + RFC 7807 + Base64URL 游标分页 + `scrypt`/HS256/原子 Refresh 轮换与 BOLA 归属隔离 + Zod 单一真相源 OpenAPI 3.1 (`/docs/json`) 与 Swagger UI (`/docs`) + 10 套共 34 条离线自动化测试与 2 套可选真实 PostgreSQL 集成测试全绿 |
 | **P4** | `projects/p4-order-workflow-backend` | Phase 4 (L25–L31) | `ACCEPTED` | `L31` | **已正式结项验收**：完整落地 NestJS 11 + `FastifyAdapter` + Prisma 6 + Pino 9 企业级后端（含 Zod Fail-Fast、`ObservabilityModule` `AsyncLocalStorage` `traceId` 透传与 33 条敏感脱敏路径、双 `APP_GUARD` RBAC/ABAC、不可篡改 SHA-256 哈希链审计、防超卖悲观行锁/乐观锁 CAS 事务、Cache-Aside 缓存与延迟超时/退避/DLQ 队列、4 条降序复合索引与参数化原生 SQL 键集分页、`/health/live` 与 `/health/ready` 双探针与优雅停机排空，7 套共 32 条 Vitest 单元与端到端架构验收测试全绿） |
 | **P5** | `projects/p5-teamflow-saas` | Phase 5 (L32–L37) | `ACCEPTED` | `L37` | **已正式结项验收**：完整落地 pnpm Monorepo 三包骨架与 Kahn 环检测边界门禁、`packages/shared-contracts`（6 态 FSM、多租户权限矩阵、OpenAPI 3.1 生成/指纹/兼容比对、双语错误目录、SSE 帧契约）、`apps/api`（`TaskEntity`、`AsyncLocalStorage` 多租户隔离、`IdempotencyStore`、`If-Match` 乐观锁、`TaskSseBroker`）、`apps/web`（强类型 SDK、`TaskBoardRealtimeSync`、权限路由守卫、`URLSearchParams` 真相源、万级虚拟列表与看板/列表/详情抽屉/权限配置四大视图）及全栈端到端验收套件，11 套共 44 条测试全绿 |
-| **P6** | `projects/p6-ai-spec-ops-platform` | Phase 6 (L38–L42) | `IN_PROGRESS` | `L39` | 已落地多租户全栈工作台、Playwright E2E 套件（6 条用例）与静态审计门禁、有界慢请求与事件循环监控器、`/api/v1/ops/perf-metrics`、`x-response-time-ms` 响应头及 `perf:bench` 并发压测诊断报告（9 条 Vitest 全绿） |
+| **P6** | `projects/p6-ai-spec-ops-platform` | Phase 6 (L38–L42) | `IN_PROGRESS` | `L40` | 已落地多租户全栈工作台、Playwright E2E 套件（6 条用例）与静态审计门禁、有界慢请求监控与 `perf:bench` 压测报告，以及 `build` 产物编译、Monorepo 多阶段 `Dockerfile`、`docker-compose.prod.yml`、GitHub Actions CI/CD 工作流与 `delivery-audit` 交付自检门禁（13 条 Vitest 全绿） |
 
 ---
 
@@ -78,7 +78,7 @@
 | Phase 5 | `L37` | 中大型前端工作台架构：权限路由、状态切分与渲染性能治理（P5 验收） | ✅ | ✅ | ✅ | `93/100 (R1)` | `PASSED` |
 | Phase 6 | `L38` | 自动化测试金字塔与 Playwright 全栈 E2E 实战 | ✅ | ✅ | ✅ | `92/100 (R1)` | `PASSED` |
 | Phase 6 | `L39` | 全栈性能排查实战：Node.js 内存泄漏、事件循环阻塞与前端性能分析 | ✅ | ✅ | ✅ | `97/100 (R2)` | `PASSED` |
-| Phase 6 | `L40` | 容器化与 CI/CD 生产交付：Docker 多阶段构建与 GitHub Actions | ⬜ | ⬜ | ⬜ | — | `TODO` |
+| Phase 6 | `L40` | 容器化与 CI/CD 生产交付：Docker 多阶段构建与 GitHub Actions | ✅ | ✅ | ✅ | `94/100 (R2)` | `PASSED` |
 | Phase 6 | `L41` | 【AI 工程专题】Spec/Rules 驱动开发、AI Code Review 与安全治理 | ⬜ | ⬜ | ⬜ | — | `TODO` |
 | Phase 6 | `L42` | 资深全栈架构师结业综合验收：技术选型、架构评审与系统演进思维（P6 验收） | ⬜ | ⬜ | ⬜ | — | `TODO` |
 
@@ -87,6 +87,8 @@
 ## 4. 会话交接日志（Session Handoff Log）
 
 > 按时间倒序记录（最新在最上面），仅保留必要交接事实，方便新会话 10 秒恢复上下文。
+
+- **Session 40（`L40` 交付 · `P6` 生产容器化多阶段构建、Compose 编排与 GitHub Actions CI/CD 质量门禁落地）**：完成 `L40` 三件套（`lessons/phase-06-quality-ops-and-ai-engineering/L40-docker-multistage-and-ci-cd/`）、2 个零外部依赖独立 Demo（`L40-D01` 单阶段 1240MB vs 三阶段 168MB 多阶段瘦身、缓存排序与最后生效非 `root`/非 `0` 安全审计实验室含 3 条单测，`L40-D02` 6 阶段 CI/CD 有向无环图 Fail-Fast 阻断与 `--frozen-lockfile`/防放水 YAML 安全审计实验室含 3 条单测，实测全部 4 组 Break-It Lab）、升级 `projects/p6-ai-spec-ops-platform`（新增 `tsconfig.build.json` 与 `build`/`start:prod`、升级 `app-server.ts`/`start.ts` 支持 `HOST=0.0.0.0` 容器监听、落地 Monorepo 根上下文三阶段 `Dockerfile` + `.dockerignore` + `docker-compose.prod.yml`（含 `REDISCLI_AUTH` 健康依赖与零硬编码密码）+ `deploy/p5-monorepo.Dockerfile` 参考模板 + `deploy/ci-cd.github-actions.yml`（PR 级 `cancel-in-progress` 保护主分支迁移）+ `src/delivery/delivery-audit.ts`/`.test.ts` 4 条真实交付物自检测试，更新 `AGENTS.md` 第 3 节与 `README.md`，共 3 套 13 条 Vitest 全绿），并在 `docs/glossary.md` 追加 12 组新术语（含 `Docker BuildKit` 与 `Corepack`）至累计 494 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 76/100，触发 `B1`/`B3`/`B6`/`B8` → 逐条整改 `R1-01`~`R1-08` → R2 `PASSED` 94/100）。下次新会话直接启动 **`L41`**（【AI 工程专题】Spec/Rules 驱动开发、AI Code Review 与安全治理）。
 
 - **Session 39（`L39` 交付 · `P6` 性能监控、有界慢日志告警与并发压测诊断报告落地）**：完成 `L39` 三件套（`lessons/phase-06-quality-ops-and-ai-engineering/L39-fullstack-performance-troubleshooting/`）、2 个零外部依赖独立 Demo（`L39-D01` Node.js `monitorEventLoopDelay` 同步 CPU 阻塞 vs 分片让出与无界 `Map`/未解绑监听器 vs 有界缓存实验室含 3 条单测，`L39-D02` PostgreSQL 连接池 `POOL_EXHAUSTED` 复现 vs `try/finally` 必归还与前端 Core Web Vitals LCP/INP/CLS 诊断实验室含 3 条单测，实测全部 4 组 Break-It Lab）、升级 `projects/p6-ai-spec-ops-platform`（新增 `src/perf/slow-request-monitor.ts` 有界环形缓冲慢请求与事件循环延迟监控器、`src/perf/load-tester.ts` 精确原始错误率 SLO 并发压测引擎与 Markdown 报告、`src/perf/run-benchmark.ts` `perf:bench` CLI 脚本、`src/perf/perf-monitor.test.ts` 4 条测试，升级 `src/server/app-server.ts` 接入 `x-response-time-ms` 响应头、`/api/v1/ops/perf-metrics` 鉴权端点与停机 `dispose()`，更新 `AGENTS.md` 第 2 节性能红线与 `README.md`，共 2 套 9 条 Vitest 全绿），并在 `docs/glossary.md` 追加 11 组新术语至累计 482 项。Step 3 独立子 Agent 两轮对抗评审（R1 `REJECTED` 88/100，触发 `B3`/`B8` → 逐条整改 `R1-01`~`R1-04` → R2 `PASSED` 97/100）。下次新会话直接启动 **`L40`**（容器化与 CI/CD 生产交付：Docker 多阶段构建与 GitHub Actions）。
 

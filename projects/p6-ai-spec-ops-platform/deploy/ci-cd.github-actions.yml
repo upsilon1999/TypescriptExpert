@@ -1,0 +1,130 @@
+name: P6 Enterprise CI/CD Pipeline
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# 最小权限原则：默认仅授予仓库只读权限，防止供应链脚本越权写代码或发版
+permissions:
+  contents: read
+
+# 并发控制组：仅在 PR 连续推送时取消旧任务；main 分支严禁 cancel-in-progress 以免强杀正在执行的数据库迁移与部署
+concurrency:
+  group: p6-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # 关卡 1：代码规范、类型检查与自动化测试（PR 与主分支必跑）
+  quality-gate:
+    name: Lint, Typecheck & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.22.0
+
+      - name: Setup Node.js 22 with pnpm cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: pnpm
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Run architecture boundary & lint checks
+        run: pnpm run lint
+
+      - name: Run strict TypeScript typecheck
+        run: pnpm --filter @ts-expert/p6-ai-spec-ops-platform run typecheck
+
+      - name: Run unit, integration & delivery audit tests
+        run: pnpm --filter @ts-expert/p6-ai-spec-ops-platform run test
+
+  # 关卡 2：生产编译产物与多阶段 Docker 镜像构建验证
+  build-and-container-check:
+    name: Build & Docker Multi-Stage Check
+    needs: [quality-gate]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.22.0
+
+      - name: Setup Node.js 22 with pnpm cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: pnpm
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Build production TypeScript bundle
+        run: pnpm --filter @ts-expert/p6-ai-spec-ops-platform run build
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Verify production multi-stage Docker build (no push on PR)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./projects/p6-ai-spec-ops-platform/Dockerfile
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # 关卡 3：仅限 main 分支合入后执行生产数据库迁移（必须在前序构建全绿后串行执行）
+  migrate:
+    name: Production Database Migration
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build-and-container-check]
+    runs-on: ubuntu-latest
+    environment: production-migrate
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.22.0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: pnpm
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply backward-compatible Prisma migrations
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: pnpm exec prisma migrate deploy
+
+  # 关卡 4：迁移成功后再触发零宕机滚动部署
+  deploy:
+    name: Production Rolling Deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build-and-container-check, migrate]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Trigger container rollout with immutable commit SHA tag
+        env:
+          DEPLOY_WEBHOOK_TOKEN: ${{ secrets.DEPLOY_WEBHOOK_TOKEN }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: echo "Rolling out immutable image tag ${IMAGE_TAG} after migration passed"

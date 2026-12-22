@@ -5,7 +5,7 @@
 
 ---
 
-## 1. 当前已落地能力（截至 `L39`）
+## 1. 当前已落地能力（截至 `L40`）
 
 - **多租户工单领域与全栈工作台服务**（`src/domain/task-ops.ts`、`src/server/app-server.ts`）：
   - 支持 `acme-eng` 与 `beta-labs` 双租户隔离、`owner`/`member`/`viewer` 三级角色权限与 6 态工单有限状态机；
@@ -20,6 +20,10 @@
   - 集成有界环形缓冲慢请求监控器与 `monitorEventLoopDelay` 实时事件循环延迟、堆内存采样；
   - 新增受鉴权保护的 `GET /api/v1/ops/perf-metrics` 观测接口；
   - 提供一键并发压测与 Markdown 慢日志诊断报告脚本（`perf:bench`）。
+- **容器化与 CI/CD 生产交付套件**（`Dockerfile`、`.dockerignore`、`docker-compose.prod.yml`、`deploy/p5-monorepo.Dockerfile`、`deploy/ci-cd.github-actions.yml`、`src/delivery/delivery-audit.ts`）：
+  - 落地 `tsconfig.build.json` 与 `pnpm run build` 真实生产编译产物输出（`dist/`）；
+  - 提供 P6 三阶段多阶段构建 Dockerfile（`deps` → `builder` → `runner`、`USER node`、`HEALTHCHECK`、exec 形式 `CMD`）与面向 `P5` Monorepo 的 `pnpm deploy --prod` 裁剪模板；
+  - 提供基于 `condition: service_healthy` 与零硬编码密钥的生产级 `docker-compose.prod.yml` 与完整 GitHub Actions CI/CD 质量门禁工作流，并内置 `delivery-audit.test.ts` 对真实交付配置文件执行零告警静态门禁自检。
 
 ---
 
@@ -45,4 +49,7 @@ pnpm --filter @ts-expert/p6-ai-spec-ops-platform run test:e2e
 
 # 6. 运行本地并发压测并输出性能与慢日志诊断报告
 pnpm --filter @ts-expert/p6-ai-spec-ops-platform run perf:bench
+
+# 7. 执行 TypeScript 生产编译（生成 dist/server/start.js）
+pnpm --filter @ts-expert/p6-ai-spec-ops-platform run build
 ```

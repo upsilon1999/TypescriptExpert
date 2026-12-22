@@ -1,0 +1,15 @@
+# 阻止本地依赖、构建产物、测试报告与敏感文件进入 Docker 构建上下文
+node_modules
+dist
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+.playwright
+playwright-report
+test-results
+e2e
+**/*.test.ts
+README.md
+AGENTS.md

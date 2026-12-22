@@ -35,3 +35,17 @@
    - 所有事件监听器与定时监控句柄（如 `monitorEventLoopDelay`）必须在请求结束或服务停机时显式 `off()` / `dispose()`。
 4. **数据库连接与外部资源必须无条件在 `finally` 中释放**：
    - 任何手动获取的连接、锁或文件句柄必须在 `try/finally` 中归还，并配置合理的 `acquireTimeout` 快速失败止损。
+
+---
+
+## 3. 容器化与 CI/CD 生产交付红线（L40）
+
+1. **生产镜像必须多阶段瘦身，严禁夹带 `devDependencies` 与源码**：
+   - 必须拆分 `deps` → `builder` → `runner` 多阶段构建（Monorepo 使用 `pnpm deploy --prod`），且必须先 `COPY package.json pnpm-lock.yaml` 再 `pnpm install --frozen-lockfile`，严禁把 `COPY . .` 放在依赖安装之前击穿缓存。
+   - 必须配备 `.dockerignore`，严禁把 `.env`、密钥、测试报告或本地 `node_modules` 拷入构建上下文。
+2. **容器安全、网络监听与优雅停机基线不可妥协**：
+   - 最终运行阶段必须使用 `COPY --chown=node:node` 并切换至 `USER node` 非 `root` 账号（严禁后续再切回 `USER root` 或 `USER 0`）；
+   - 容器内服务必须通过 `HOST=0.0.0.0` 监听全网卡（不可硬编码仅监听 `127.0.0.1`），同时配置 `HEALTHCHECK` 探测真实 `/api/v1/health` 端点，并使用 exec 数组形式 `CMD ["node", "dist/server/start.js"]` 确保直收 `SIGTERM`。
+3. **CI/CD 质量门禁严禁放水与漂移**：
+   - GitHub Actions 必须声明最小权限 `permissions` 与 `concurrency` 并发控制组（且 `cancel-in-progress` 仅允许对 `pull_request` 开启，**严禁**对 `main` 主分支无条件取消以免强杀正在执行的数据库迁移与部署），安装依赖必须使用 `--frozen-lockfile`；
+   - 必须严格串行守住 `Lint → Typecheck → Test → Build → Migrate → Deploy` 门禁，严禁对校验关卡开启 `continue-on-error: true` 或在配置文件中硬编码任何数据库密码与 Token。

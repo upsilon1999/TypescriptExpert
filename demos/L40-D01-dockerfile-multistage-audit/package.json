@@ -1,0 +1,11 @@
+{
+  "name": "@ts-expert/demo-l40-d01-dockerfile-multistage-audit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "tsx src/index.ts"
+  }
+}

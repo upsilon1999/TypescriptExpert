@@ -516,3 +516,16 @@
 | `L39` | 长任务 | Long Task | 在浏览器主线程上连续霸占超过 `50ms` 的同步执行片段，直接阻断用户交互与画面重绘 | 是拖垮 INP 的头号元凶，常通过任务分片、虚拟列表与状态下沉消除 |
 | `L39` | libuv 异步引擎 | `libuv` | Node.js 底层用 C 语言实现的跨平台事件循环与异步 I/O 引擎，负责调度定时器、网络套接字与默认 4 线程的底层线程池 | 理解 `libuv` 才能分清“JS 业务主线程单线程阻塞”与“底层 I/O 非阻塞并发”的边界 |
 | `L39` | 首字节时间 | Time to First Byte (`TTFB`) | 从浏览器发出 HTTP 请求到接收到服务端返回第 1 个字节响应数据所经历的时间 | TTFB 直接决定首屏 LCP 的起跑线，过长时需优先排查后端接口慢查询、网关转发或服务器冷启动 |
+
+| `L40` | 多阶段构建 | Multi-Stage Build | 在同一份 Dockerfile 中拆分构建阶段与运行阶段，只把编译产物和必需生产依赖拷入最终轻量基底的瘦身技术 | 能将 Node.js 生产镜像从 `1.2GB+` 压至 `200MB` 以内，同时彻底丢弃源码、构建工具与历史中间层 |
+| `L40` | 镜像层与构建缓存 | Image Layer & Build Cache | 容器镜像由只读文件层逐层叠加构成；前序层指令与文件校验和未变时，构建引擎直接复用缓存跳过重做 | 必须先 `COPY package.json pnpm-lock.yaml` 安装依赖，再 `COPY` 高频变动的源码，防止每次改代码都击穿缓存 |
+| `L40` | 构建上下文与忽略清单 | Build Context & `.dockerignore` | `docker build` 发给构建引擎的目录快照，`.dockerignore` 用于把本地 `node_modules`/`.git`/`.env*` 挡在构建快照外 | 缺失 `.dockerignore` 会导致构建极慢且极易把本地密钥和敏感文件意外打进镜像层 |
+| `L40` | 非 Root 容器运行 | Non-Root Container User | 在生产镜像最终运行阶段通过 `USER node` 切换到普通低权限用户启动应用，避免进程以 UID 0 最高权限运行 | 需搭配 `COPY --chown=node:node` 保证产物可读，并在编排层叠加 `no-new-privileges:true` |
+| `L40` | 健康检查指令 | `HEALTHCHECK` | 写在 Dockerfile 或 Compose 中的定时探测命令，用于向容器引擎报告服务是否真正存活可接流 | 配合 Compose `depends_on: condition: service_healthy` 可根治应用抢在数据库就绪前启动崩溃的竞态 |
+| `L40` | Monorepo 生产裁剪 | `pnpm deploy --prod` | 从 pnpm Monorepo 中只提取单个目标子包及其必需生产依赖到独立目录的裁剪命令 | 避免把 Monorepo 里无关子包和全部 `devDependencies` 一股脑塞进单服务生产镜像 |
+| `L40` | 持续集成与持续交付 | CI/CD (Continuous Integration / Continuous Delivery) | 每次提交自动在干净环境执行检查、测试与构建（CI），全绿后自动推进迁移与发布（CD）的工程流水线 | PR 阶段只验证质量与构建而不触碰生产库，主分支合入后再串行推进数据库迁移与不可变标签上线 |
+| `L40` | 质量门禁与快速失败 | Quality Gate & Fail-Fast | 流水线中强制达标才放行的检查关卡（Lint/Typecheck/Test/Build）；任一关卡红灯立刻熔断后续迁移与上线 | 严禁对质量门禁步骤配置 `continue-on-error: true` 掩耳盗铃式放水上线 |
+| `L40` | 锁文件冻结安装 | `--frozen-lockfile` | 强制 CI 严格按 `pnpm-lock.yaml` 精确版本树安装依赖、发现与 `package.json` 不一致立即报错的保护开关 | 防止 CI 偷偷解析装入未经本地验证的新版小依赖，消灭“本地绿、线上炸”的依赖漂移 |
+| `L40` | 并发控制组 | GitHub Actions `concurrency` | 给同一分支或 PR 流水线声明互斥分组，连续推送时自动取消排队中的旧任务或串行化部署的机制 | PR 阶段可配 `cancel-in-progress: true` 节省算力；`main` 主分支含数据库迁移与发布时必须保持 `false` 串行排队，严禁中途强杀 |
+| `L40` | Docker 新一代构建引擎 | Docker BuildKit | Docker 内置的现代并发构建引擎，支持多阶段并行执行、`--mount=type=cache` 跨构建缓存挂载与按需跳过无关阶段 | 需配合 Dockerfile 首行 `# syntax=docker/dockerfile:1.7` 与合理层序才能把热构建压缩到十几秒 |
+| `L40` | Node.js 包管理器协调器 | Corepack | Node.js 内置的包管理器版本管理工具，能按 `package.json` 的 `packageManager` 字段自动激活指定版本的 `pnpm` | 在精简版 Alpine 基础镜像里无需全局 `npm i -g pnpm`，执行 `corepack enable` 即可锁定完全一致的 pnpm 版本 |

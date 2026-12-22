@@ -6,8 +6,10 @@
   "description": "Phase 6 终极实战项目：企业级交付、可观测与 AI Spec 驱动工作台（承接 P5 生产化延伸）",
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
     "start:server": "tsx src/server/start.ts",
+    "start:prod": "node dist/server/start.js",
     "perf:bench": "tsx src/perf/run-benchmark.ts",
     "test:e2e": "playwright test",
     "test:e2e:list": "playwright test --list"

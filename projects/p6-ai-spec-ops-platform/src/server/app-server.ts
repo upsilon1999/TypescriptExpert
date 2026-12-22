@@ -207,10 +207,13 @@ function renderWorkbenchHtml(actor: AuthenticatedActor): string {
 </html>`;
 }
 
-export interface P6OpsServerOptions extends SlowRequestMonitorOptions {}
+export interface P6OpsServerOptions extends SlowRequestMonitorOptions {
+  readonly host?: string;
+}
 
 export interface P6OpsServerHandle {
   readonly baseUrl: string;
+  readonly host: string;
   readonly port: number;
   readonly getLoginCallCount: () => number;
   readonly getPerfSnapshot: () => PerfMetricsSnapshot;
@@ -359,10 +362,13 @@ export async function startP6OpsServer(
     }
   });
 
-  await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
+  const host = options.host ?? "127.0.0.1";
+  await new Promise<void>((resolve) => server.listen(port, host, resolve));
   const address = server.address() as AddressInfo;
+  const connectHost = host === "0.0.0.0" ? "127.0.0.1" : host;
   return {
-    baseUrl: `http://127.0.0.1:${address.port}`,
+    baseUrl: `http://${connectHost}:${address.port}`,
+    host,
     port: address.port,
     getLoginCallCount: () => loginCallCount,
     getPerfSnapshot: () => perfMonitor.getSnapshot(),
