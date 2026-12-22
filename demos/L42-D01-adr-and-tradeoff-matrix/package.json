@@ -1,0 +1,11 @@
+{
+  "name": "@ts-expert/demo-l42-d01-adr-and-tradeoff-matrix",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "tsx src/index.ts"
+  }
+}
