@@ -5,7 +5,7 @@
 
 ---
 
-## 1. 当前已落地能力（截至 `L38`）
+## 1. 当前已落地能力（截至 `L39`）
 
 - **多租户工单领域与全栈工作台服务**（`src/domain/task-ops.ts`、`src/server/app-server.ts`）：
   - 支持 `acme-eng` 与 `beta-labs` 双租户隔离、`owner`/`member`/`viewer` 三级角色权限与 6 态工单有限状态机；
@@ -16,6 +16,10 @@
   - `setup` 项目一次登录落盘 `storageState`，后续业务用例零重复登录复用；
   - 覆盖核心主链路：创建工单（表单 + 接口 `201` + DOM 双重断言）、状态流转（`todo` → `in_progress`）、`viewer` 只读权限拦截（`403`）、跨租户隔离拦截（`404`/`403`）与未登录重定向；
   - 启用 `trace: "on-first-retry"` 与 `screenshot: "only-on-failure"`，支持失败后用 `npx playwright show-trace` 时间旅行回放。
+- **性能监控、慢日志告警与压测诊断报告**（`src/perf/slow-request-monitor.ts`、`src/perf/load-tester.ts`、`src/perf/run-benchmark.ts`）：
+  - 集成有界环形缓冲慢请求监控器与 `monitorEventLoopDelay` 实时事件循环延迟、堆内存采样；
+  - 新增受鉴权保护的 `GET /api/v1/ops/perf-metrics` 观测接口；
+  - 提供一键并发压测与 Markdown 慢日志诊断报告脚本（`perf:bench`）。
 
 ---
 
@@ -38,4 +42,7 @@ pnpm --filter @ts-expert/p6-ai-spec-ops-platform exec playwright install chromiu
 
 # 5. 运行真实浏览器全栈 Playwright E2E（会自动拉起本地全栈工作台服务）
 pnpm --filter @ts-expert/p6-ai-spec-ops-platform run test:e2e
+
+# 6. 运行本地并发压测并输出性能与慢日志诊断报告
+pnpm --filter @ts-expert/p6-ai-spec-ops-platform run perf:bench
 ```

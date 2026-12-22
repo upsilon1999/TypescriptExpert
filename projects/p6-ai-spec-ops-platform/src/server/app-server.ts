@@ -1,11 +1,17 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import { performance } from "node:perf_hooks";
 import { z } from "zod";
 import {
   MultiTenantTaskOpsService,
   TaskOpsError,
   type AuthenticatedActor,
 } from "../domain/task-ops.js";
+import {
+  SlowRequestMonitor,
+  type PerfMetricsSnapshot,
+  type SlowRequestMonitorOptions,
+} from "../perf/slow-request-monitor.js";
 
 const LoginInputSchema = z
   .object({
@@ -73,10 +79,13 @@ function sendJson(
   res: http.ServerResponse,
   statusCode: number,
   payload: unknown,
+  reqStartedAt: number,
   extraHeaders?: http.OutgoingHttpHeaders,
 ): void {
+  const durationMs = (performance.now() - reqStartedAt).toFixed(2);
   res.writeHead(statusCode, {
     "content-type": "application/json; charset=utf-8",
+    "x-response-time-ms": durationMs,
     ...extraHeaders,
   });
   res.end(JSON.stringify(payload));
@@ -198,28 +207,49 @@ function renderWorkbenchHtml(actor: AuthenticatedActor): string {
 </html>`;
 }
 
+export interface P6OpsServerOptions extends SlowRequestMonitorOptions {}
+
 export interface P6OpsServerHandle {
   readonly baseUrl: string;
   readonly port: number;
   readonly getLoginCallCount: () => number;
+  readonly getPerfSnapshot: () => PerfMetricsSnapshot;
   readonly close: () => Promise<void>;
 }
 
-export async function startP6OpsServer(port = 0): Promise<P6OpsServerHandle> {
+export async function startP6OpsServer(
+  port = 0,
+  options: P6OpsServerOptions = {},
+): Promise<P6OpsServerHandle> {
   const taskService = new MultiTenantTaskOpsService();
+  const perfMonitor = new SlowRequestMonitor(options);
   let loginCallCount = 0;
 
   const server = http.createServer(async (req, res) => {
     const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    const reqStartedAt = performance.now();
+    res.once("finish", () => {
+      perfMonitor.recordRequest({
+        method: req.method ?? "GET",
+        pathname,
+        statusCode: res.statusCode,
+        durationMs: performance.now() - reqStartedAt,
+      });
+    });
 
     try {
       if (req.method === "GET" && pathname === "/api/v1/health") {
-        sendJson(res, 200, { status: "ok", service: "p6-ai-spec-ops-platform" });
+        sendJson(res, 200, { status: "ok", service: "p6-ai-spec-ops-platform" }, reqStartedAt);
         return;
       }
 
       if (req.method === "GET" && pathname === "/login") {
-        res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(renderLoginHtml());
+        res
+          .writeHead(200, {
+            "content-type": "text/html; charset=utf-8",
+            "x-response-time-ms": (performance.now() - reqStartedAt).toFixed(2),
+          })
+          .end(renderLoginHtml());
         return;
       }
 
@@ -228,20 +258,31 @@ export async function startP6OpsServer(port = 0): Promise<P6OpsServerHandle> {
         const body = await readJsonBody(req);
         const parsed = LoginInputSchema.safeParse(body);
         if (!parsed.success) {
-          sendJson(res, 400, { code: "VALIDATION_FAILED", detail: "请输入有效邮箱和密码" });
+          sendJson(
+            res,
+            400,
+            { code: "VALIDATION_FAILED", detail: "请输入有效邮箱和密码" },
+            reqStartedAt,
+          );
           return;
         }
         const matched = DEMO_USERS.find(
           (u) => u.email === parsed.data.email && u.password === parsed.data.password,
         );
         if (!matched) {
-          sendJson(res, 401, { code: "INVALID_CREDENTIALS", detail: "邮箱或密码不正确" });
+          sendJson(
+            res,
+            401,
+            { code: "INVALID_CREDENTIALS", detail: "邮箱或密码不正确" },
+            reqStartedAt,
+          );
           return;
         }
         sendJson(
           res,
           200,
           { email: matched.email, tenantSlug: matched.tenantSlug, role: matched.role },
+          reqStartedAt,
           { "set-cookie": `p6_session=${matched.token}; HttpOnly; SameSite=Lax; Path=/` },
         );
         return;
@@ -251,32 +292,52 @@ export async function startP6OpsServer(port = 0): Promise<P6OpsServerHandle> {
 
       if (req.method === "GET" && pathname === "/workbench") {
         if (!actor) {
-          res.writeHead(302, { location: "/login" }).end();
+          res
+            .writeHead(302, {
+              location: "/login",
+              "x-response-time-ms": (performance.now() - reqStartedAt).toFixed(2),
+            })
+            .end();
           return;
         }
-        res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(renderWorkbenchHtml(actor));
+        res
+          .writeHead(200, {
+            "content-type": "text/html; charset=utf-8",
+            "x-response-time-ms": (performance.now() - reqStartedAt).toFixed(2),
+          })
+          .end(renderWorkbenchHtml(actor));
         return;
       }
 
       if (!actor) {
-        sendJson(res, 401, { code: "UNAUTHENTICATED", detail: "请先登录后再访问接口" });
+        sendJson(
+          res,
+          401,
+          { code: "UNAUTHENTICATED", detail: "请先登录后再访问接口" },
+          reqStartedAt,
+        );
         return;
       }
 
       if (req.method === "GET" && pathname === "/api/v1/auth/me") {
-        sendJson(res, 200, actor);
+        sendJson(res, 200, actor, reqStartedAt);
+        return;
+      }
+
+      if (req.method === "GET" && pathname === "/api/v1/ops/perf-metrics") {
+        sendJson(res, 200, perfMonitor.getSnapshot(), reqStartedAt);
         return;
       }
 
       if (req.method === "GET" && pathname === "/api/v1/tasks") {
-        sendJson(res, 200, { items: taskService.listTasks(actor) });
+        sendJson(res, 200, { items: taskService.listTasks(actor) }, reqStartedAt);
         return;
       }
 
       if (req.method === "POST" && pathname === "/api/v1/tasks") {
         const body = await readJsonBody(req);
         const created = taskService.createTask(actor, body);
-        sendJson(res, 201, created);
+        sendJson(res, 201, created, reqStartedAt);
         return;
       }
 
@@ -284,17 +345,17 @@ export async function startP6OpsServer(port = 0): Promise<P6OpsServerHandle> {
       if (req.method === "POST" && transitionMatch?.[1]) {
         const body = await readJsonBody(req);
         const updated = taskService.transitionTask(actor, transitionMatch[1], body);
-        sendJson(res, 200, updated);
+        sendJson(res, 200, updated, reqStartedAt);
         return;
       }
 
-      sendJson(res, 404, { code: "NOT_FOUND", detail: `未找到路径 ${pathname}` });
+      sendJson(res, 404, { code: "NOT_FOUND", detail: `未找到路径 ${pathname}` }, reqStartedAt);
     } catch (err) {
       if (err instanceof TaskOpsError) {
-        sendJson(res, err.statusCode, { code: err.code, detail: err.message });
+        sendJson(res, err.statusCode, { code: err.code, detail: err.message }, reqStartedAt);
         return;
       }
-      sendJson(res, 500, { code: "INTERNAL_ERROR", detail: "服务器内部异常" });
+      sendJson(res, 500, { code: "INTERNAL_ERROR", detail: "服务器内部异常" }, reqStartedAt);
     }
   });
 
@@ -304,7 +365,12 @@ export async function startP6OpsServer(port = 0): Promise<P6OpsServerHandle> {
     baseUrl: `http://127.0.0.1:${address.port}`,
     port: address.port,
     getLoginCallCount: () => loginCallCount,
-    close: () =>
-      new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve()))),
+    getPerfSnapshot: () => perfMonitor.getSnapshot(),
+    close: () => {
+      perfMonitor.dispose();
+      return new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve())),
+      );
+    },
   };
 }

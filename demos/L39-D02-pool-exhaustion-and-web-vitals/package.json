@@ -1,0 +1,11 @@
+{
+  "name": "@ts-expert/demo-l39-d02-pool-exhaustion-and-web-vitals",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "tsx src/index.ts"
+  }
+}

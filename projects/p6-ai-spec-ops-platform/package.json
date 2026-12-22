@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "start:server": "tsx src/server/start.ts",
+    "perf:bench": "tsx src/perf/run-benchmark.ts",
     "test:e2e": "playwright test",
     "test:e2e:list": "playwright test --list"
   },

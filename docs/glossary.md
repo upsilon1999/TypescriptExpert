@@ -504,3 +504,15 @@
 | `L38` | 鉴权状态快照 | `storageState` | 将一次前置登录后的 Cookie 与 `localStorage` 序列化为 JSON 文件，供后续独立测试用例直接注入复用的机制 | 凭证快照文件必须加入 `.gitignore` 防泄露；未登录重定向用例需显式清空 `storageState` |
 | `L38` | 时间旅行追踪 | Playwright Trace & Trace Viewer | 失败重试时自动录制包含逐步骤截图、可交互 DOM 快照、网络包与控制台日志的 `trace.zip` 黑匣子与回放工具 | 生产 CI 推荐配 `trace: "on-first-retry"` 兼顾磁盘占用与排障效率，严禁公开泄露含真密钥的 Trace |
 | `L38` | 页面对象模型 | Page Object Model (POM) | 将同一页面的核心定位器与高频用户操作封装到独立类或模块的测试分层模式 | 避免页面微调时几十个测试用例四处改代码，但切忌过度抽象把断言藏进黑盒 |
+
+| `L39` | 分位数延迟 | P50 / P95 / P99 Latency | 将请求耗时从小到大排序后处于第 50%、95%、99% 位置的耗时值，用于衡量常态与长尾响应体验 | 生产告警与压测 SLO 必须盯 P95/P99，避免被平均值掩盖少数极端慢请求灾难 |
+| `L39` | 事件循环阻塞与延迟 | Event Loop Blocking & Delay | 同步 CPU 密集代码霸占 V8 主线程导致定时器与并发请求被迫干等的现象，可用 `monitorEventLoopDelay` 量化 | 仅给函数加 `async` 不会消除同步阻塞，重计算须分片让出（`setImmediate`）或移交 `worker_threads` |
+| `L39` | 内存泄漏与 OOM | Memory Leak & Out of Memory | 业务已废弃的对象因仍被 GC Roots 引用而无法回收，导致堆内存波谷单调上涨直至打爆上限崩溃 | 判断真泄漏要看多次 GC 后的 `heapUsed` 波谷基线趋势，而非单次波动或 `rss` 瞬时值 |
+| `L39` | 堆快照与三快照法 | Heap Snapshot & Three-Snapshot Technique | 导出 V8 堆对象引用图，按“基准→操作→再次操作”对比三张快照间净增常驻对象的排查法 | 配合 `node --inspect` 与 Chrome DevTools Memory 面板可精准追踪到泄露代码的 `Retainers` 引用链 |
+| `L39` | 浅大小与保留大小 | Shallow Size vs Retained Size | 对象自身占用的字节数称为浅大小；移除该对象后可连带释放的整棵引用子树总内存称为保留大小 | 定位内存泄漏容器（如无界 `Map`）应优先按 `Retained Size` 降序排查 |
+| `L39` | 有界缓存与淘汰策略 | Bounded Cache & Eviction | 强制限制最大容量或生存时间（TTL）、满额自动淘汰最旧或最久未用条目的进程内缓存设计 | 任何模块级集合与监控缓冲区都必须有界，防止缓存或观测代码自身演变为内存泄漏源 |
+| `L39` | 连接池耗尽 | Connection Pool Exhaustion | 数据库连接池所有连接被慢查询、长事务或漏还泄漏占满，导致后续请求排队超时雪崩的故障 | 禁止盲目把 `max` 调至数百；必须用 `try/finally` 无条件 `release()` 并把外部 HTTP 移出事务 |
+| `L39` | 核心网页指标 | Core Web Vitals (LCP / INP / CLS) | Google 定义的衡量前端加载速度（LCP）、交互跟手度（INP）与视觉稳定性（CLS）的三大官方指标 | 实验室 Lighthouse 回归需开无痕模式并直接对比原始毫秒/分值，线上需结合 RUM 真实用户数据 |
+| `L39` | 长任务 | Long Task | 在浏览器主线程上连续霸占超过 `50ms` 的同步执行片段，直接阻断用户交互与画面重绘 | 是拖垮 INP 的头号元凶，常通过任务分片、虚拟列表与状态下沉消除 |
+| `L39` | libuv 异步引擎 | `libuv` | Node.js 底层用 C 语言实现的跨平台事件循环与异步 I/O 引擎，负责调度定时器、网络套接字与默认 4 线程的底层线程池 | 理解 `libuv` 才能分清“JS 业务主线程单线程阻塞”与“底层 I/O 非阻塞并发”的边界 |
+| `L39` | 首字节时间 | Time to First Byte (`TTFB`) | 从浏览器发出 HTTP 请求到接收到服务端返回第 1 个字节响应数据所经历的时间 | TTFB 直接决定首屏 LCP 的起跑线，过长时需优先排查后端接口慢查询、网关转发或服务器冷启动 |
